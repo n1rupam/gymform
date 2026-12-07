@@ -6,6 +6,10 @@
   "orientation": "any",
   "scope": "/",
   "short_name": "n1rupam.github",
-  "start_url": "/",
-  "theme_color": "#09090b"
+  "start_url": "/index.html",
+  "theme_color": "#09090b",
+  "description": "Live AI gym form correction scanner and rep counter for accurate exercise technique",
+  "categories": [
+    "fitness"
+  ]
 }
