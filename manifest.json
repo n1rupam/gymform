@@ -1,6 +1,7 @@
 {
   "name": "FormScan Biceps Curl",
   "short_name": "FormScan",
+  "description": "Live AI gym form correction scanner and rep counter for accurate exercise technique.",
   "start_url": "index.html",
   "display": "standalone",
   "background_color": "#090d16",
