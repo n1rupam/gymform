@@ -1,0 +1,2437 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090b" />
+  <title>Gym Form Checker</title>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #09090b;
+      color: #f4f4f5;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #09090b; }
+    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 9999px; }
+    canvas { touch-action: none; }
+    input[type="range"] { accent-color: #22c55e; }
+    .safe-pb { padding-bottom: max(0.55rem, env(safe-area-inset-bottom)); }
+  </style>
+</head>
+<body class="min-h-screen bg-[#09090b] text-zinc-100 flex flex-col items-center">
+
+  <!-- ======================================================================= -->
+  <!-- STICKY TOP HEADER BAR                                                   -->
+  <!-- ======================================================================= -->
+  <header class="sticky top-0 z-30 w-full bg-[#09090b]/95 backdrop-blur-md border-b border-zinc-800/90 flex justify-center">
+    <div class="w-full max-w-2xl px-3 py-2.5 flex items-center justify-between gap-2">
+      <!-- App Title + Quick Exercise Picker Trigger -->
+      <button id="topExPickerBtn" class="flex items-center gap-2.5 min-w-0 text-left group active:scale-[0.98] transition">
+        <div class="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2m10 0h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 12h2l2-4 2 8 2-4h2" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400 block leading-tight">Gym Form Checker</span>
+          <div class="flex items-center gap-1">
+            <span id="topExName" class="text-xs sm:text-sm font-bold text-white truncate">Incline Dumbbell Curl</span>
+            <svg class="w-3.5 h-3.5 text-zinc-400 group-hover:text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </div>
+        </div>
+      </button>
+
+      <!-- Target Reps Dropdown (0-12) -->
+      <div class="flex items-center gap-1 bg-[#18181b] border border-zinc-700/80 rounded-xl px-2.5 py-1.5 shrink-0">
+        <label for="targetRepsSelect" class="text-[9px] font-bold uppercase tracking-wider text-zinc-400">Reps</label>
+        <select id="targetRepsSelect" class="bg-transparent text-xs font-extrabold text-emerald-400 focus:outline-none cursor-pointer font-mono tabular-nums">
+          <option value="0" class="bg-zinc-900 text-zinc-200">0 · Free</option>
+          <option value="1" class="bg-zinc-900 text-zinc-200">1</option>
+          <option value="2" class="bg-zinc-900 text-zinc-200">2</option>
+          <option value="3" class="bg-zinc-900 text-zinc-200">3</option>
+          <option value="4" class="bg-zinc-900 text-zinc-200">4</option>
+          <option value="5" class="bg-zinc-900 text-zinc-200">5</option>
+          <option value="6" class="bg-zinc-900 text-zinc-200">6</option>
+          <option value="7" class="bg-zinc-900 text-zinc-200">7</option>
+          <option value="8" selected class="bg-zinc-900 text-zinc-200">8</option>
+          <option value="9" class="bg-zinc-900 text-zinc-200">9</option>
+          <option value="10" class="bg-zinc-900 text-zinc-200">10</option>
+          <option value="11" class="bg-zinc-900 text-zinc-200">11</option>
+          <option value="12" class="bg-zinc-900 text-zinc-200">12</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <!-- ======================================================================= -->
+  <!-- MAIN CONTENT AREA                                                       -->
+  <!-- ======================================================================= -->
+  <main class="w-full max-w-2xl px-3 sm:px-4 pt-3.5 pb-24 flex flex-col gap-3.5">
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: PROGRAM (UNCLUTTERED STARTING PAGE — EXERCISE NAMES ONLY)      -->
+    <!-- ===================================================================== -->
+    <section id="viewProgram" class="flex flex-col gap-4">
+      <div class="px-1">
+        <h1 class="text-lg font-extrabold text-white tracking-tight">3-Day Training Program</h1>
+        <p class="text-xs text-zinc-400 mt-0.5">Select an exercise to open its 2D demo and form checker</p>
+      </div>
+      <div id="programListsContainer" class="flex flex-col gap-4"></div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TABS 2, 3, 4: SHARED SCANNER WORKSPACE (2D DEMO | LIVE | VIDEO)       -->
+    <!-- ===================================================================== -->
+    <section id="viewScanner" class="hidden flex flex-col gap-3">
+
+      <!-- External MediaPipe / Camera Status Bar (OUTSIDE VIEWPORT) -->
+      <div id="externalStatusBar" class="hidden bg-[#18181b] border border-zinc-700 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2 min-w-0">
+          <div id="externalSpinner" class="hidden w-4 h-4 border-2 border-emerald-500/30 border-t-emerald-400 rounded-full animate-spin shrink-0"></div>
+          <span id="externalStatusText" class="text-xs font-semibold text-zinc-200 truncate">Loading AI Pose Scanner...</span>
+        </div>
+        <button id="externalStatusBtn" class="hidden px-2.5 py-1 rounded-lg bg-emerald-500 text-zinc-950 font-bold text-xs shrink-0">
+          2D Demo
+        </button>
+      </div>
+
+      <!-- Exercise-Specific Variant Toggle (Barbell Curl, Leg Extensions, Hamstring Curl) -->
+      <div id="variantToggleBar" class="hidden bg-[#18181b] border border-zinc-800 rounded-2xl p-1.5 flex items-center justify-between gap-2">
+        <span id="variantToggleLabel" class="text-[10px] font-bold uppercase tracking-wider text-zinc-400 pl-2 shrink-0">Mode</span>
+        <div class="grid grid-cols-2 gap-1 flex-1 max-w-[300px]">
+          <button id="variantOptABtn" class="py-1.5 px-2 rounded-xl text-[11px] font-bold bg-emerald-500 text-zinc-950 shadow transition">Option A</button>
+          <button id="variantOptBBtn" class="py-1.5 px-2 rounded-xl text-[11px] font-semibold text-zinc-400 hover:text-white transition">Option B</button>
+        </div>
+      </div>
+
+      <!-- STRICT CLEAN ANGLES-ONLY VIEWPORT -->
+      <div id="viewportContainer" class="relative w-full aspect-[4/3] sm:aspect-[16/10] bg-black rounded-3xl overflow-hidden border border-zinc-800 shadow-2xl">
+        <video id="videoElement" class="hidden" playsinline muted></video>
+        <canvas id="canvas2d" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+      </div>
+
+      <!-- COMPACT MOVEMENT TEMPO STRIP (2D DEMO ONLY — OUTSIDE CANVAS) -->
+      <div id="demoTempoStrip" class="bg-[#18181b] border border-zinc-800 rounded-2xl p-2 flex items-center gap-1.5">
+        <div id="demoTempoPills" class="flex-1 grid grid-cols-3 gap-1.5"></div>
+        <div id="demoTempoTotalBadge" class="px-2 py-1.5 rounded-xl bg-[#09090b] border border-zinc-800 text-[10px] font-extrabold text-zinc-300 font-mono tabular-nums shrink-0">
+          Total 4.0s
+        </div>
+      </div>
+
+      <!-- LAST REP TIMING BADGE (LIVE & VIDEO MODES — OUTSIDE CANVAS) -->
+      <div id="lastRepTimingBar" class="hidden bg-[#18181b] border border-zinc-800 rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2">
+        <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Last Rep Timing</span>
+        <span id="lastRepTimingBadge" class="px-2.5 py-1 rounded-lg bg-zinc-800 text-[11px] font-extrabold text-zinc-300 font-mono tabular-nums">
+          Target: 4.0s / rep
+        </span>
+      </div>
+
+      <!-- EXTERNAL COACHING REMARKS PANEL (OUTSIDE CANVAS) -->
+      <div id="remarksBox" class="flex flex-col gap-1.5">
+        <div class="w-full px-3.5 py-2.5 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+          <span class="text-xs font-bold text-emerald-300">Clean Form — Smooth control and full range of motion.</span>
+        </div>
+      </div>
+
+      <!-- EXTERNAL TELEMETRY STRIP -->
+      <div class="grid grid-cols-4 gap-2">
+        <div class="bg-[#18181b] border border-zinc-800 rounded-2xl p-2.5 flex flex-col justify-between">
+          <span class="text-[9px] font-bold uppercase tracking-wider text-zinc-400">Reps</span>
+          <span id="metricReps" class="text-sm sm:text-base font-extrabold text-emerald-400 font-mono tabular-nums mt-0.5">0 / 8</span>
+        </div>
+        <div class="bg-[#18181b] border border-zinc-800 rounded-2xl p-2.5 flex flex-col justify-between">
+          <span class="text-[9px] font-bold uppercase tracking-wider text-zinc-400">Angle</span>
+          <span id="metricPrimaryAngle" class="text-sm sm:text-base font-extrabold text-white font-mono tabular-nums mt-0.5">--°</span>
+        </div>
+        <div class="bg-[#18181b] border border-zinc-800 rounded-2xl p-2.5 flex flex-col justify-between">
+          <span class="text-[9px] font-bold uppercase tracking-wider text-zinc-400">Phase</span>
+          <span id="metricPhase" class="text-[11px] sm:text-xs font-extrabold text-amber-400 truncate mt-1">START</span>
+        </div>
+        <div class="bg-[#18181b] border border-zinc-800 rounded-2xl p-2.5 flex flex-col justify-between">
+          <span class="text-[9px] font-bold uppercase tracking-wider text-zinc-400">Score</span>
+          <span id="metricScore" class="text-sm sm:text-base font-extrabold text-emerald-400 font-mono tabular-nums mt-0.5">--</span>
+        </div>
+      </div>
+
+      <!-- A. 2D DEMO CONTROLS PANEL -->
+      <div id="demoControlsPanel" class="bg-[#18181b] border border-zinc-800 rounded-2xl p-3 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1 bg-[#09090b] border border-zinc-800 p-1 rounded-xl">
+            <button data-yaw="90" class="view-preset-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-emerald-500 text-zinc-950">Side 90°</button>
+            <button data-yaw="50" class="view-preset-btn px-2 py-1 rounded-lg text-[11px] font-bold text-zinc-400 hover:text-white">3/4 50°</button>
+            <button data-yaw="0" class="view-preset-btn px-2 py-1 rounded-lg text-[11px] font-bold text-zinc-400 hover:text-white">Front 0°</button>
+            <button data-yaw="180" class="view-preset-btn px-2 py-1 rounded-lg text-[11px] font-bold text-zinc-400 hover:text-white">Back 180°</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="demoPlayPauseBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-800 hover:bg-zinc-700 text-white border border-zinc-700 active:scale-95 transition">Pause</button>
+            <button id="demoSpeedBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-zinc-800 hover:bg-zinc-700 text-amber-400 border border-zinc-700 font-mono active:scale-95 transition">1.0x</button>
+          </div>
+        </div>
+
+        <!-- 0°-360° Rotation Slider -->
+        <div class="flex items-center gap-2.5 pt-2 border-t border-zinc-800">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400 whitespace-nowrap">Rotate 2D</span>
+          <input id="yawSlider2D" type="range" min="0" max="360" value="90" class="w-full h-1.5 bg-zinc-800 rounded-lg cursor-pointer" />
+          <span id="yawReadout2D" class="text-xs font-extrabold text-emerald-400 font-mono tabular-nums w-9 text-right">90°</span>
+        </div>
+
+        <!-- Exercise-Specific Interactive Mistake Toggles -->
+        <div class="pt-2 border-t border-zinc-800 flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Simulate Form Mistakes</span>
+            <button id="demoClearMistakesBtn" class="text-[11px] font-bold text-emerald-400 hover:text-emerald-300">Clear All</button>
+          </div>
+          <div id="demoMistakesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5"></div>
+        </div>
+      </div>
+
+      <!-- B. LIVE CAMERA CONTROLS PANEL -->
+      <div id="liveControlsPanel" class="hidden bg-[#18181b] border border-zinc-800 rounded-2xl p-3 flex flex-col gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p id="liveCamStatusText" class="text-xs font-bold text-white truncate">Camera Ready</p>
+            <p id="liveCamAngleHint" class="text-[11px] text-zinc-400 truncate">Place phone ~6 ft away in Side View</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="startStopCamBtn" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-zinc-950 font-extrabold text-xs active:scale-95 transition">Stop</button>
+            <button id="flipCamBtn" class="px-3 py-1.5 rounded-xl bg-zinc-800 border border-zinc-700 text-white font-bold text-xs active:scale-95 transition">Flip</button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-800">
+          <div class="flex items-center gap-1.5">
+            <button id="wakeLockToggleBtn" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold transition">Wake Lock: On</button>
+            <button id="voiceToggleBtn" class="px-2.5 py-1.5 rounded-xl bg-[#09090b] border border-zinc-700 text-zinc-400 text-[11px] font-bold transition">Voice: Off</button>
+            <button id="hapticsToggleBtn" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold transition">Haptics: On</button>
+          </div>
+          <div class="flex items-center bg-[#09090b] border border-zinc-800 rounded-xl p-0.5">
+            <button data-sens="standard" class="sens-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-emerald-500 text-zinc-950">Standard</button>
+            <button data-sens="sensitive" class="sens-btn px-2 py-1 rounded-lg text-[10px] font-semibold text-zinc-400">Sensitive</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- C. UPLOAD VIDEO CONTROLS PANEL -->
+      <div id="videoControlsPanel" class="hidden bg-[#18181b] border border-zinc-800 rounded-2xl p-3 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-white">Upload Workout Video</p>
+            <p id="uploadedFileName" class="text-[11px] text-zinc-400 truncate">Select .mp4, .mov, or .webm</p>
+          </div>
+          <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs active:scale-95 transition shrink-0">
+            Choose Video
+            <input id="videoFileInput" type="file" accept="video/*" class="hidden" />
+          </label>
+        </div>
+
+        <div id="videoPlaybackControls" class="hidden flex flex-col gap-2.5 pt-2 border-t border-zinc-800">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <button id="videoPlayPauseBtn" class="px-3 py-1.5 rounded-xl bg-zinc-800 border border-zinc-700 text-xs font-bold text-white">Pause</button>
+              <button id="videoReanalyzeBtn" class="px-3 py-1.5 rounded-xl bg-zinc-800 border border-zinc-700 text-xs font-bold text-emerald-400">Re-analyze</button>
+              <button id="videoSpeedBtn" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 border border-zinc-700 text-xs font-bold text-amber-400 font-mono">1.0x</button>
+            </div>
+            <div class="flex items-center bg-[#09090b] border border-zinc-800 rounded-xl p-0.5">
+              <button data-sens="standard" class="sens-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-emerald-500 text-zinc-950">Standard</button>
+              <button data-sens="sensitive" class="sens-btn px-2 py-1 rounded-lg text-[10px] font-semibold text-zinc-400">Sensitive</button>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <div class="relative w-full h-5 flex items-center">
+              <input id="videoScrubSlider" type="range" min="0" max="100" value="0" step="0.1" class="w-full h-1.5 bg-zinc-800 rounded-lg cursor-pointer relative z-10" />
+              <div id="scrubberRepMarkers" class="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-3 pointer-events-none z-20"></div>
+            </div>
+            <div class="flex items-center justify-between text-[10px] font-bold text-zinc-400 font-mono tabular-nums">
+              <span id="videoTimeCurrent">0:00</span>
+              <span id="videoSideStatus" class="font-sans text-zinc-500">Auto-detecting side...</span>
+              <span id="videoTimeTotal">0:00</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- REP-BY-REP BREAKDOWN & FINISH / SCORE REPORT -->
+      <div class="bg-[#18181b] border border-zinc-800 rounded-2xl p-3 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-zinc-300">Rep Breakdown</span>
+          <div class="flex items-center gap-1.5">
+            <button id="resetSetBtn" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 border border-zinc-700 text-zinc-300 font-bold text-[11px] active:scale-95 transition">Reset</button>
+            <button id="openScoreReportBtn" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-[11px] active:scale-95 transition">Finish &amp; Rate Set</button>
+          </div>
+        </div>
+        <div id="repPillsContainer" class="flex flex-wrap gap-1.5">
+          <span class="text-xs text-zinc-500">No completed reps yet.</span>
+        </div>
+        <div id="selectedRepDetail" class="hidden rounded-xl p-2.5 text-xs border"></div>
+      </div>
+
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 5: GUIDE (CHECKLIST, EXECUTION, RESEARCH & 1-TAP ANDROID EXPORT)  -->
+    <!-- ===================================================================== -->
+    <section id="viewGuide" class="hidden flex flex-col gap-3.5">
+      <div class="bg-[#18181b] border border-zinc-800 rounded-2xl p-4 flex flex-col gap-3">
+        <div>
+          <span id="guideDayLabel" class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">Day 1: Push, Arms &amp; Cardio</span>
+          <h2 id="guideExTitle" class="text-base font-extrabold text-white mt-0.5">Incline Dumbbell Curl</h2>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="bg-[#09090b] border border-zinc-800 rounded-xl p-2.5">
+            <span class="text-[10px] font-bold uppercase text-zinc-400">Camera Angle</span>
+            <p id="guideCamera" class="font-bold text-white mt-0.5">Side View</p>
+          </div>
+          <div class="bg-[#09090b] border border-zinc-800 rounded-xl p-2.5">
+            <span class="text-[10px] font-bold uppercase text-zinc-400">Target Tempo</span>
+            <p id="guideTempo" class="font-bold text-emerald-400 mt-0.5 font-mono">1.5s · 0.5s · 2.0s</p>
+          </div>
+        </div>
+
+        <div class="bg-[#09090b] border border-zinc-800 rounded-xl p-2.5 text-xs">
+          <span class="text-[10px] font-bold uppercase text-zinc-400">Verified Joint Angles (Included 3-Point)</span>
+          <p id="guideAngles" class="font-bold text-emerald-400 mt-0.5"></p>
+        </div>
+
+        <div>
+          <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-zinc-300 mb-2">Setup Checklist</h3>
+          <div id="guideChecklist" class="flex flex-col gap-2 text-xs text-zinc-300"></div>
+        </div>
+
+        <div class="pt-2 border-t border-zinc-800">
+          <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-zinc-300 mb-1.5">Full-ROM Execution</h3>
+          <p id="guideExecution" class="text-xs text-zinc-300 leading-relaxed"></p>
+        </div>
+
+        <div class="pt-2 border-t border-zinc-800">
+          <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-red-400 mb-1.5">Common Mistakes to Avoid</h3>
+          <ul id="guideMistakesList" class="text-xs text-zinc-300 space-y-1 list-disc pl-4 leading-relaxed"></ul>
+        </div>
+
+        <div class="bg-[#09090b] border border-zinc-800 rounded-xl p-3">
+          <h3 class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400 mb-1">Peer-Reviewed Research Rationale</h3>
+          <p id="guideResearch" class="text-[11px] text-zinc-400 leading-relaxed"></p>
+        </div>
+      </div>
+
+      <!-- 1-Tap Export & Android Install Card -->
+      <div class="bg-[#18181b] border border-emerald-500/35 rounded-2xl p-4 flex flex-col gap-3">
+        <div>
+          <h3 class="text-sm font-extrabold text-white">Install Gym Form Checker on Android</h3>
+          <p class="text-xs text-zinc-400 mt-0.5">Export this entire app as a single file and install it on your phone in 2 minutes—no coding required.</p>
+        </div>
+        <button id="downloadHtmlBtn" class="w-full py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] transition text-zinc-950 font-extrabold text-sm shadow-lg flex items-center justify-center gap-2">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>Download index.html</span>
+        </button>
+        <ol class="text-xs text-zinc-300 space-y-1.5 list-decimal pl-4 leading-relaxed">
+          <li>Tap <strong class="text-white">Download index.html</strong> above and place it inside a new empty folder named <code class="text-zinc-200">GymFormChecker</code>.</li>
+          <li>Go to <strong class="text-emerald-400">app.netlify.com/drop</strong> and drag that folder onto the page to get a free <code class="text-zinc-200">https://</code> link.</li>
+          <li>Open the link in <strong class="text-white">Chrome on Android</strong>, tap <strong class="text-white">⋮ → Add to Home screen → Install</strong> (or paste the link into <strong class="text-white">pwabuilder.com</strong> to generate an <code class="text-zinc-200">.apk</code>).</li>
+        </ol>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- ALWAYS-VISIBLE FIXED 5-TAB BOTTOM NAVIGATION BAR                        -->
+  <!-- ======================================================================= -->
+  <nav class="fixed bottom-0 left-0 right-0 z-40 bg-[#0d0d10]/95 backdrop-blur-md border-t border-zinc-800 flex justify-center safe-pb">
+    <div class="w-full max-w-2xl grid grid-cols-5 px-1 pt-1.5">
+      <button data-tab="program" class="nav-tab flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-emerald-400 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
+        <span class="text-[10px] font-bold">Program</span>
+      </button>
+      <button data-tab="demo" class="nav-tab flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-zinc-400 hover:text-white transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" /><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+        <span class="text-[10px] font-bold">2D Demo</span>
+      </button>
+      <button data-tab="live" class="nav-tab flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-zinc-400 hover:text-white transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+        <span class="text-[10px] font-bold">Live</span>
+      </button>
+      <button data-tab="video" class="nav-tab flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-zinc-400 hover:text-white transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+        <span class="text-[10px] font-bold">Video</span>
+      </button>
+      <button data-tab="guide" class="nav-tab flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-zinc-400 hover:text-white transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
+        <span class="text-[10px] font-bold">Guide</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ======================================================================= -->
+  <!-- QUICK EXERCISE PICKER MODAL (FROM TOP HEADER)                           -->
+  <!-- ======================================================================= -->
+  <div id="pickerModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+    <div class="w-full max-w-md bg-[#18181b] border border-zinc-700 rounded-3xl p-4 shadow-2xl flex flex-col gap-3 max-h-[80vh]">
+      <div class="flex items-center justify-between border-b border-zinc-800 pb-2.5">
+        <div>
+          <h2 class="text-sm font-extrabold text-white">Gym Form Checker</h2>
+          <p class="text-[11px] text-zinc-400">Switch exercise</p>
+        </div>
+        <button id="closePickerBtn" class="p-1.5 rounded-xl bg-zinc-800 text-zinc-300">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <div id="pickerListContainer" class="overflow-y-auto flex flex-col gap-3 pr-1"></div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- POST-WORKOUT 0.0-10.0 FORM SCORE REPORT MODAL                           -->
+  <!-- ======================================================================= -->
+  <div id="ratingModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3">
+    <div class="w-full max-w-md bg-[#18181b] border border-zinc-700 rounded-3xl p-5 shadow-2xl flex flex-col gap-3.5 max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-zinc-800 pb-2.5">
+        <div>
+          <h2 class="text-base font-extrabold text-white">Gym Form Checker — Score Report</h2>
+          <p id="ratingExSub" class="text-xs text-zinc-400">Incline Dumbbell Curl</p>
+        </div>
+        <button id="closeRatingXBtn" class="p-1.5 rounded-xl bg-zinc-800 text-zinc-300">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <!-- Score Gauge -->
+      <div class="flex items-center gap-4 bg-[#09090b] border border-zinc-800 rounded-2xl p-3.5">
+        <div class="relative w-24 h-24 shrink-0 flex items-center justify-center">
+          <svg class="w-24 h-24 -rotate-90" viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="50" fill="none" stroke="#27272a" stroke-width="10" />
+            <circle id="ratingGaugeCircle" cx="60" cy="60" r="50" fill="none" stroke="#22c55e" stroke-width="10" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" style="transition: stroke-dashoffset 0.8s ease;" />
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center">
+            <span id="ratingScoreBig" class="text-xl font-extrabold text-white font-mono tabular-nums">0.0</span>
+            <span class="text-[9px] font-bold uppercase text-zinc-400">/ 10</span>
+          </div>
+        </div>
+        <div class="flex flex-col gap-1 min-w-0">
+          <span id="ratingTierBadge" class="self-start px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase border bg-emerald-500/20 text-emerald-300 border-emerald-500/40">Elite</span>
+          <p id="ratingSummaryText" class="text-xs text-zinc-300 leading-relaxed"></p>
+        </div>
+      </div>
+
+      <!-- 5 Weighted Category Bars -->
+      <div id="categoryBarsContainer" class="flex flex-col gap-2"></div>
+
+      <!-- Dedicated Rep Timing Report Card -->
+      <div class="bg-[#09090b] border border-zinc-800 rounded-2xl p-3.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">Rep Timing Report</span>
+          <span id="timingVerdictBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase border bg-emerald-500/20 text-emerald-300 border-emerald-500/40">
+            Perfect Timing
+          </span>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5 text-center">
+          <div class="bg-[#18181b] border border-zinc-800 rounded-xl p-2">
+            <div class="text-[9px] font-bold uppercase text-zinc-400">Avg Time</div>
+            <div id="timingAvgVal" class="text-sm font-extrabold text-white font-mono tabular-nums mt-0.5">--</div>
+          </div>
+          <div class="bg-[#18181b] border border-zinc-800 rounded-xl p-2">
+            <div class="text-[9px] font-bold uppercase text-zinc-400">Ideal Time</div>
+            <div id="timingTargetVal" class="text-sm font-extrabold text-emerald-400 font-mono tabular-nums mt-0.5">--</div>
+          </div>
+          <div class="bg-[#18181b] border border-zinc-800 rounded-xl p-2">
+            <div class="text-[9px] font-bold uppercase text-zinc-400">P / F / S</div>
+            <div id="timingCountsVal" class="text-xs font-extrabold font-mono tabular-nums mt-1">
+              <span class="text-emerald-400">0</span>/<span class="text-red-400">0</span>/<span class="text-amber-400">0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rep-by-Rep Breakdown -->
+      <div id="ratingRepList" class="max-h-32 overflow-y-auto flex flex-col gap-1.5"></div>
+
+      <!-- Top Actionable Fixes -->
+      <div class="bg-[#09090b] border border-zinc-800 rounded-2xl p-3">
+        <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">Top Fixes for Next Set</span>
+        <ul id="ratingFixesList" class="mt-1.5 space-y-1 text-xs text-zinc-300 list-disc pl-4"></ul>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button id="modalResetSetBtn" class="py-2.5 rounded-xl bg-emerald-500 text-zinc-950 font-extrabold text-xs active:scale-95 transition">Reset Set</button>
+        <button id="modalCloseBtn" class="py-2.5 rounded-xl bg-zinc-800 text-white font-bold text-xs border border-zinc-700 active:scale-95 transition">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- APPLICATION LOGIC (SELF-CONTAINED, VERIFIED ANGLES, LAZY MEDIAPIPE)     -->
+  <!-- ======================================================================= -->
+  <script type="module">
+    // =========================================================================
+    // 1. VERIFIED 20-EXERCISE DATABASE (INCLUDED 3-POINT ANGLES: 180° = STRAIGHT)
+    // =========================================================================
+    const DAY_TITLES = {
+      1: 'Day 1: Push, Arms & Cardio',
+      2: 'Day 2: Pull & Arms',
+      3: 'Day 3: Legs & Core'
+    };
+
+    const EXERCISES = [
+      // ---------------------- DAY 1: PUSH, ARMS & CARDIO ---------------------
+      {
+        id: 'incline_db_curl', day: 1, name: 'Incline Dumbbell Curl', defaultReps: 8,
+        camera: 'Side View', defaultYaw: 90, primaryJoint: 'elbow', repDir: 'decrease',
+        romStart: 162, romPeak: 42, tempo: [1.5, 0.5, 2.0], phaseLabels: ['Curl', 'Pause', 'Lower'], arch: 'incline_curl',
+        keyAngles: 'Torso/bench 45°–50°; upper arm vertical (0° ±12°); Elbow: 160°–165° bottom (error >172°), 35°–50° top',
+        checklist: ['Set bench backrest to 45°–50°', 'Pin shoulder blades back into pad', 'Keep upper arms hanging vertically behind torso', 'Maintain fully supinated (palms-up) grip'],
+        execution: 'Start at 160°–165° elbow angle (soft 15°–20° bend). Curl smoothly over 1.5s to 35°–50° peak flexion without swinging elbows forward, pause 0.5s, and lower over 2.0s.',
+        research: 'EMG analysis at a 50° incline shows high biceps long-head activation across the entire elbow arc, peaking near top flexion (Oliveira et al., J Sports Sci Med).',
+        mistakes: [
+          { id: 'm1', label: 'Elbows Swinging Forward', cue: 'Lock your elbows back behind your ribs—stop swinging them forward.' },
+          { id: 'm2', label: 'Locking Out at Bottom (>172°)', cue: 'Keep a soft 15°–20° bend at the bottom (160°–165°) to protect the tendon.' },
+          { id: 'm3', label: 'Shoulders Lifting Off Pad', cue: 'Pin your shoulder blades flat against the 45°–50° backrest.' },
+          { id: 'm4', label: 'Fast / Jerky Tempo', cue: 'Slow down—control the 1.5s curl and 2.0s lowering.' }
+        ]
+      },
+      {
+        id: 'reverse_machine_ohp', day: 1, name: 'Reverse Machine Overhead Press (Chest-Supported)', defaultReps: 8,
+        camera: 'Side / 45° View', defaultYaw: 65, primaryJoint: 'elbow', repDir: 'increase',
+        romStart: 85, romPeak: 165, tempo: [1.8, 0.5, 2.0], phaseLabels: ['Press', 'Control', 'Lower'], arch: 'reverse_ohp',
+        keyAngles: 'Facing 75°–85° pad; elbows 20°–30° forward; Elbow: 75°–95° bottom (chin-ear), 160°–170° top (error ≥176°)',
+        checklist: ['Set seat so handles start at chin-to-ear height facing the pad', 'Plant feet firmly underneath or slightly behind hips', 'Brace sternum lightly against pad with neutral neck & tucked chin', 'Grab neutral/angled handles with elbows 20°–30° forward in scapular plane'],
+        execution: 'Press smoothly overhead over 1.8s through the heels of your palms, letting shoulder blades upwardly rotate. Stop just shy of hard lockout (160°–170°), control 0.5s at top, and lower deliberately over 2.0s stopping 1–2 cm above the stack.',
+        research: 'Facing the pad removes backward lean and upper-chest takeover, increasing anterior/medial deltoid involvement and free scapular upward rotation (Coratella et al., Front Physiol); scapular-plane pressing (~20°–30° forward) centers the humeral head safely (Takeda et al., PubMed).',
+        mistakes: [
+          { id: 'm1', label: 'Chest Off Pad / Arch Back', cue: 'Keep your sternum braced against the pad—do not arch your lower back.' },
+          { id: 'm2', label: 'Elbows Behind Torso', cue: 'Keep forearms vertical and elbows 20°–30° forward in the scapular plane.' },
+          { id: 'm3', label: 'Hard Lockout / Trap Shrug', cue: 'Stop just shy of hard lockout (160°–170°) and keep traps depressed.' },
+          { id: 'm4', label: 'Dropping Stack Fast', cue: 'Control the 2.0s lowering and hover 1–2 cm above the bottom stops.' }
+        ]
+      },
+      {
+        id: 'pec_deck', day: 1, name: 'Pec Deck Fly', defaultReps: 8,
+        camera: 'Front View', defaultYaw: 0, primaryJoint: 'shoulder_add', repDir: 'decrease',
+        romStart: 85, romPeak: 15, tempo: [1.5, 0.8, 2.0], phaseLabels: ['Fly', 'Squeeze', 'Return'], arch: 'pec_deck',
+        keyAngles: 'Shoulders 70°–80° abducted; Elbow FIXED 160°–165° (error <140°); stop stretch at torso line (0°)',
+        checklist: ['Adjust seat so handles align with mid-chest', 'Keep shoulders at 70°–80° abduction (not hiked to 90°)', 'Pin shoulder blades back and down', 'Lock a fixed 160°–165° elbow angle (15°–20° soft bend)'],
+        execution: 'Sweep arms inward over 1.5s through pure horizontal adduction, squeeze chest 0.8s at center, and return over 2.0s stopping when elbows align with your torso.',
+        research: 'Pure horizontal adduction isolates the pectoralis major with minimal triceps involvement (Stastny et al., PLOS ONE).',
+        mistakes: [
+          { id: 'm1', label: 'Over-Stretching Behind Torso', cue: 'Stop the stretch when elbows align with your torso.' },
+          { id: 'm2', label: 'Bending Elbows (<140°)', cue: 'Keep a fixed 160°–165° soft elbow angle throughout the fly.' },
+          { id: 'm3', label: 'Fast Jerky Return', cue: 'Control the 2.0s return—do not let the stack yank your arms.' }
+        ]
+      },
+      {
+        id: 'cg_incline_bench', day: 1, name: 'Close-Grip Incline Bench Press', defaultReps: 6,
+        camera: '45° Front-Side', defaultYaw: 50, primaryJoint: 'elbow', repDir: 'increase',
+        romStart: 82, romPeak: 170, tempo: [2.0, 0.3, 1.5], phaseLabels: ['Lower', 'Pause', 'Press'], arch: 'incline_bench',
+        keyAngles: '30° bench (30°–40°); elbows tucked 30°–45°; Elbow: 75°–90° bottom, 165°–175° top',
+        checklist: ['Set bench to 30° incline', 'Grip at 100%–125% of shoulder width', 'Keep feet flat, head, upper back & glutes glued', 'Tuck elbows 30°–45° from sides'],
+        execution: 'Lower under control over 2.0s to 75°–90° elbow angle lightly touching upper chest with zero bounce, pause 0.3s, and press smoothly over 1.5s to 165°–175°.',
+        research: '30° incline maximizes clavicular pectoralis major activation; grip <1.5× shoulder width boosts triceps while lowering AC joint stress (Rodríguez-Ridao et al.; Saeterbakken et al., IJERPH).',
+        mistakes: [
+          { id: 'm1', label: 'Elbows Flaring Wide', cue: 'Tuck elbows 30°–45° from your sides.' },
+          { id: 'm2', label: 'Bouncing Off Chest', cue: 'Control the 2.0s descent and pause lightly on your upper chest.' },
+          { id: 'm3', label: 'Cutting Depth Short', cue: 'Lower to 75°–90° elbow angle for a light upper-chest touch.' }
+        ]
+      },
+      {
+        id: 'triceps_pushdown', day: 1, name: 'Triceps Pushdown', defaultReps: 10,
+        camera: 'Side View', defaultYaw: 90, primaryJoint: 'elbow', repDir: 'increase',
+        romStart: 75, romPeak: 174, tempo: [1.2, 0.5, 2.0], phaseLabels: ['Push', 'Squeeze', 'Return'], arch: 'pushdown',
+        keyAngles: 'Upper arms vertical (0° ±10°); Elbow: 70°–80° top start (=100°–110° flex), 170°–178° lockout',
+        checklist: ['Stand tall with slight forward hip hinge', 'Pin upper arms vertically at sides (0° ±10°)', 'Start from 70°–80° included elbow angle', 'Brace core—no leaning over the bar'],
+        execution: 'Press smoothly over 1.2s to 170°–178° crisp lockout without snapping elbows, squeeze 0.5s, and return over 2.0s to 70°–80° without letting elbows drift forward.',
+        research: 'Triceps long-head force and activation peak at 0° shoulder elevation and 85°–110° elbow flexion (Kholinne et al., Acta Orthop Traumatol Turc).',
+        mistakes: [
+          { id: 'm1', label: 'Elbows Drifting Forward', cue: 'Pin your upper arms vertically (0° ±10°) to your ribs.' },
+          { id: 'm2', label: 'Leaning / Body Momentum', cue: 'Lock your torso—extend strictly through the elbows.' },
+          { id: 'm3', label: 'Fast Snapping Return', cue: 'Control the 2.0s return up to 70°–80° elbow angle.' }
+        ]
+      },
+      {
+        id: 'lateral_raise', day: 1, name: 'Lateral Raise', defaultReps: 8,
+        camera: 'Front View', defaultYaw: 0, primaryJoint: 'shoulder_abd', repDir: 'increase',
+        romStart: 12, romPeak: 90, tempo: [1.8, 0.5, 2.0], phaseLabels: ['Raise', 'Pause', 'Lower'], arch: 'lateral_raise',
+        keyAngles: '10° forward lean; Elbow nearly straight 165°–175° (error <145°); Shoulder abduction 10°–15° → 85°–95°',
+        checklist: ['Stand tall with slight ~10° forward lean', 'Neutral grip (thumbs forward, palms down)', 'Keep elbows nearly straight (165°–175°)', 'Lift 20°–30° forward in scapular plane'],
+        execution: 'Raise smoothly over 1.8s to 85°–95° shoulder height without shrugging traps, pause 0.5s, and lower over 2.0s.',
+        research: 'Medial deltoid EMG drops as elbow flexion increases (180° > 150° > 120° > 90°); neutral rotation avoids impingement and trap takeover (Kurtoglu et al.; Coratella et al., IJERPH).',
+        mistakes: [
+          { id: 'm1', label: 'Shrugging Upper Traps', cue: 'Keep shoulders down—push weights out to the walls.' },
+          { id: 'm2', label: 'Bending Elbows (<145°)', cue: 'Keep elbows nearly straight (165°–175°).' },
+          { id: 'm3', label: 'Swinging / Fast Drop', cue: 'Control the 1.8s raise and 2.0s lowering.' }
+        ]
+      },
+      {
+        id: 'cardio_cycle', day: 1, name: 'Cardio: Walk + Cycle', defaultReps: 0,
+        camera: 'Side View', defaultYaw: 90, primaryJoint: 'knee', repDir: 'decrease',
+        romStart: 150, romPeak: 75, tempo: [0.5, 0.0, 0.5], phaseLabels: ['Push', 'Pull'], arch: 'cycle',
+        keyAngles: 'Upright spine (75°–90°); Knee: 145°–155° at pedal bottom (25°–35° bend), 70°–80° at top',
+        checklist: ['Set saddle so knee keeps 145°–155° at pedal bottom', 'Maintain upright neutral spine (75°–90°)', 'Keep steady low-to-moderate pace', 'Avoid leaning weight onto rails'],
+        execution: 'Maintain a smooth rhythmic 1.0s stroke cadence with upright posture and 145°–155° knee angle at the bottom of the pedal stroke.',
+        research: 'Cycling causes minimal interference with hypertrophy compared with running (Wilson et al., J Strength Cond Res; Schumann et al., Sports Med).',
+        mistakes: [
+          { id: 'm1', label: 'Slouching / Rounded Back', cue: 'Sit tall with an upright neutral spine (75°–90°).' },
+          { id: 'm2', label: 'Locking Knee at Bottom', cue: 'Lower saddle slightly to keep 145°–155° at pedal bottom.' }
+        ]
+      },
+
+      // ---------------------- DAY 2: PULL & ARMS -----------------------------
+      {
+        id: 'barbell_curl', day: 2, name: 'Barbell Biceps Curl', defaultReps: 8,
+        camera: '45° Front-Side', defaultYaw: 50, primaryJoint: 'elbow', repDir: 'decrease',
+        romStart: 170, romPeak: 60, tempo: [1.8, 1.0, 2.0], phaseLabels: ['Curl', 'Squeeze', 'Lower'], arch: 'standing_curl',
+        variantToggle: { label: 'Elbow Style', optA: 'Strict Isolation (≤12°)', optB: 'Top Flexion Glide (20°–30°)' },
+        keyAngles: 'Upright torso (85°–95°); Elbow: 165°–175° bottom at thighs, 55°–65° top (=115°–125° flexion)',
+        checklist: ['Grip just outside shoulder width (natural carrying angle)', 'Keep wrists completely flat and neutral', 'Start at 165°–175° resting lightly on thighs', 'Brace glutes & core—upright 85°–95° torso'],
+        execution: 'Curl smoothly over 1.8s to 55°–65° included elbow angle, hold a crisp 1.0s squeeze (Strict ≤12° drift or 20°–30° Top Glide), and lower over 2.0s back to thighs.',
+        research: 'Loading the lengthened bottom half produces >2× elbow-flexor thickness growth (+8.9% vs +3.4%; Sato et al., Front Physiol). Controlled top glide boosts concentric EMG ~18–20% (Coratella et al., JFMK).',
+        mistakes: [
+          { id: 'm1', label: 'Torso Sway / Hip Thrust', cue: 'Lock your glutes and core—keep torso upright (85°–95°).' },
+          { id: 'm2', label: 'Early Elbow Swing', cue: 'Keep elbows tucked through mid-range.' },
+          { id: 'm3', label: 'Cut Bottom Stretch Short', cue: 'Extend to 165°–175° at your thighs for full bottom stretch.' },
+          { id: 'm4', label: 'Fast Drop / No 1s Squeeze', cue: 'Hold 1.0s at the top and lower smoothly over 2.0s.' }
+        ]
+      },
+      {
+        id: 'lat_pulldown', day: 2, name: 'Wide-Grip Lat Pulldown', defaultReps: 8,
+        camera: '45° Front-Side', defaultYaw: 50, primaryJoint: 'elbow', repDir: 'decrease',
+        romStart: 170, romPeak: 65, tempo: [1.5, 0.5, 2.0], phaseLabels: ['Pull', 'Squeeze', 'Return'], arch: 'lat_pulldown',
+        keyAngles: 'Torso 75°–80° (10°–15° lean, error ≥25°); Elbow: 165°–175° top stretch, 55°–75° at upper chest',
+        checklist: ['Lock thighs snugly under pad', 'Take 1.5× shoulder-width overhand grip', 'Keep torso at 75°–80° (10°–15° lean back)', 'Initiate by depressing shoulder blades'],
+        execution: 'Start from 165°–175° overhead stretch, pull in front to upper chest (55°–75° elbow angle) over 1.5s, squeeze 0.5s, and return over 2.0s.',
+        research: '1.5× shoulder-width allows heavier loading with equal lat EMG vs 2× ultra-wide; leaning back ≥25°–30° shifts tension to rear delts (Andersen et al.; Buonsenso et al., JFMK).',
+        mistakes: [
+          { id: 'm1', label: 'Leaning Back Too Far (≥25°)', cue: 'Stay upright—keep torso lean within 10°–15°.' },
+          { id: 'm2', label: 'Cutting Top Stretch Short', cue: 'Extend to 165°–175° overhead to stretch the lats.' },
+          { id: 'm3', label: 'Fast Jerky Return', cue: 'Control the 2.0s return back to full overhead extension.' }
+        ]
+      },
+      {
+        id: 'wide_machine_row', day: 2, name: 'Wide-Grip Machine Row', defaultReps: 8,
+        camera: '45° Front-Side', defaultYaw: 50, primaryJoint: 'elbow', repDir: 'decrease',
+        romStart: 166, romPeak: 85, tempo: [1.5, 0.8, 2.0], phaseLabels: ['Row', 'Squeeze', 'Return'], arch: 'machine_row',
+        keyAngles: 'Chest braced (85°–90°); elbows 60°–75° flared; Elbow: 160°–172° stretch, 75°–95° back squeeze',
+        checklist: ['Align wide overhand handles with mid-upper chest', 'Plant chest firmly against pad (85°–90°)', 'Flare elbows 60°–75° from sides', 'Allow full scapular protraction at front'],
+        execution: 'Reach forward to 160°–172° stretch, row elbows straight back over 1.5s to 75°–95°, squeeze shoulder blades 0.8s, and return over 2.0s.',
+        research: 'Middle trapezius EMG rises sharply toward 90° abduction, while 60°–75° prevents upper-trap shrugging and anterior shoulder irritation (Kara et al., J Athl Train).',
+        mistakes: [
+          { id: 'm1', label: 'Peeling Chest Off Pad', cue: 'Keep your chest glued to the pad—avoid torso momentum.' },
+          { id: 'm2', label: 'Shrugging Shoulders Up', cue: 'Keep elbows at 60°–75° and shoulders depressed.' },
+          { id: 'm3', label: 'Fast Drop / Short Stretch', cue: 'Control the 2.0s return into full 160°–172° stretch.' }
+        ]
+      },
+      {
+        id: 'close_machine_row', day: 2, name: 'Close-Grip Machine Row (Lats)', defaultReps: 8,
+        camera: 'Side View', defaultYaw: 90, primaryJoint: 'elbow', repDir: 'decrease',
+        romStart: 166, romPeak: 85, tempo: [1.5, 0.5, 2.0], phaseLabels: ['Pull', 'Squeeze', 'Return'], arch: 'machine_row',
+        keyAngles: 'Chest braced; elbows tucked 0°–20° to ribs; Elbow: 160°–172° stretch, 75°–95° at lower ribs',
+        checklist: ['Set seat higher so pull tracks to lower ribs', 'Use narrow neutral (palms-facing) grip', 'Keep chest braced and shoulders depressed', 'Tuck elbows 0°–20° to ribcage'],
+        execution: 'Reach forward to 160°–172° lat stretch, drive tucked elbows back over 1.5s to 75°–95° at lower ribs, squeeze 0.5s, and return over 2.0s.',
+        research: 'Narrower neutral-grip seated rows with low shoulder abduction align the pull with pure shoulder extension, maximizing lat recruitment (Lat EMG Review, JFMK).',
+        mistakes: [
+          { id: 'm1', label: 'Flaring Elbows Out', cue: 'Keep elbows tucked 0°–20° against your ribcage.' },
+          { id: 'm2', label: 'Rolling Shoulders Forward', cue: 'Stop pulling once elbows pass just behind your torso.' },
+          { id: 'm3', label: 'Fast Return', cue: 'Control the 2.0s return into a full lat stretch.' }
+        ]
+      },
+      {
+        id: 'hammer_curl', day: 2, name: 'Hammer Curl', defaultReps: 8,
+        camera: 'Side View', defaultYaw: 80, primaryJoint: 'elbow', repDir: 'decrease',
+        romStart: 170, romPeak: 52, tempo: [1.5, 0.8, 2.0], phaseLabels: ['Curl', 'Squeeze', 'Lower'], arch: 'standing_curl',
+        keyAngles: 'Upright torso; elbows pinned (≤12° drift); Elbow: 165°–175° bottom, 45°–60° top',
+        checklist: ['Hold dumbbells in strict neutral (thumbs-up) grip', 'Lock wrists flat and straight', 'Pin elbows beside your ribs (≤12° drift)', 'Brace core—zero hip swing'],
+        execution: 'Curl smoothly over 1.5s to 45°–60° elbow angle without rotating wrists, squeeze 0.8s, and lower over 2.0s to 165°–175°.',
+        research: 'Neutral-grip hammer curls strongly recruit the brachioradialis and brachialis alongside the biceps brachii (Marcolin et al., PeerJ).',
+        mistakes: [
+          { id: 'm1', label: 'Torso / Hip Swing', cue: 'Stand tall with core braced—eliminate hip momentum.' },
+          { id: 'm2', label: 'Elbows Drifting Forward', cue: 'Keep elbows pinned beside your ribs (≤12° drift).' },
+          { id: 'm3', label: 'Fast Lowering', cue: 'Lower slowly over 2.0s to 165°–175°.' }
+        ]
+      },
+
+      // ---------------------- DAY 3: LEGS & CORE -----------------------------
+      {
+        id: 'leg_extension', day: 3, name: 'Leg Extensions (3-1-3)', defaultReps: 6,
+        camera: 'Side View', defaultYaw: 90, primaryJoint: 'knee', repDir: 'increase',
+        romStart: 85, romPeak: 174, tempo: [3.0, 1.0, 3.0], phaseLabels: ['Extend', 'Hold', 'Lower'], arch: 'leg_extension',
+        variantToggle: { label: 'ROM Mode', optA: 'Full ROM (85°→174°)', optB: 'Knee-Safe (85°→140°)' },
+        keyAngles: 'Reclined ~40° backrest; Knee: 80°–90° bottom → 170°–178° Full (or 135°–145° Safe); Ankle 80°–90°',
+        checklist: ['Align knee center directly with machine pivot cam', 'Set roller pad just above ankle crease', 'Recline backrest (~40° hip flexion) if adjustable', 'Pull toes slightly up (80°–90° dorsiflexion) & grip handles'],
+        execution: 'Extend smoothly over 3.0s without kicking to 170°–178° (or 135°–145° in Knee-Safe mode), hold 1.0s isometric squeeze, and lower over 3.0s without clanking.',
+        research: 'Reclined hip angle boosts rectus femoris hypertrophy (Larsen et al., J Sports Sci); 3-1-3 HSR supports patellar tendon adaptation (Sprague et al.); dorsiflexion boosts quad EMG (Angst et al.).',
+        mistakes: [
+          { id: 'm1', label: 'Hips Lifting Off Seat', cue: 'Grip handles tightly and pin your glutes down into the seat.' },
+          { id: 'm2', label: 'Kicking / Dropping Fast', cue: 'Follow the strict 3.0s up, 1.0s hold, 3.0s down tempo.' },
+          { id: 'm3', label: 'Lazy Toes (No Dorsiflexion)', cue: 'Pull your toes toward your shins (80°–90° ankle angle).' }
+        ]
+      },
+      {
+        id: 'tempo_leg_press', day: 3, name: 'Tempo Leg Press', defaultReps: 6,
+        camera: 'Side View', defaultYaw: 90, primaryJoint: 'knee', repDir: 'decrease',
+        romStart: 166, romPeak: 82, tempo: [3.0, 0.5, 1.5], phaseLabels: ['Lower', 'Pause', 'Press'], arch: 'leg_press',
+        keyAngles: '45° sled, lower back glued; Knee: 162°–170° top (error ≥175°), 75°–88° bottom (shallow >100°)',
+        checklist: ['Place feet hip-width, mid-to-low on footplate', 'Keep heels completely flat', 'Grip side handles to lock pelvis into seat', 'Stop descent before tailbone peels off pad'],
+        execution: 'Lower the sled over a strict 3.0s to 75°–88° knee angle, pause 0.5s without bouncing, and press smoothly over 1.5s to 162°–170° (never hard lockout ≥175°).',
+        research: 'Lower-to-mid foot placement biases quadriceps while keeping heels flat; avoiding lumbar peel protects the spine (Martín-Fuentes et al., Sports Health).',
+        mistakes: [
+          { id: 'm1', label: 'Hips / Lower Back Lifting', cue: 'Keep your tailbone and lower back glued to the pad.' },
+          { id: 'm2', label: 'Locking Out Knees (≥175°)', cue: 'Stop at 162°–170°—never snap knees into hard lockout.' },
+          { id: 'm3', label: 'Fast 1s Drop', cue: 'Slow down—control a full 3.0s eccentric descent.' }
+        ]
+      },
+      {
+        id: 'hamstring_curl', day: 3, name: 'Hamstring Curl', defaultReps: 8,
+        camera: 'Side View', defaultYaw: 90, primaryJoint: 'knee', repDir: 'decrease',
+        romStart: 174, romPeak: 70, tempo: [1.5, 0.8, 2.5], phaseLabels: ['Curl', 'Squeeze', 'Return'], arch: 'hamstring_curl',
+        variantToggle: { label: 'Machine', optA: 'Seated (~90° Hip)', optB: 'Lying (~175° Hip)' },
+        keyAngles: 'Seated ~90° hip (or Lying ~175°); Knee: 170°–178° stretch → 60°–80° peak (=100°–120° flex)',
+        checklist: ['Align knee joint with machine pivot cam', 'Place roller just above Achilles tendon', 'Clamp lap pad tightly (Seated) or press hips down (Lying)', 'Start from 170°–178° lengthened stretch'],
+        execution: 'Curl smoothly over 1.5s to 60°–80° knee angle without lifting hips, squeeze 0.8s, and return over 2.5s back to 170°–178° stretch.',
+        research: 'Seated curls build ~55% more whole-hamstring volume than lying curls by training at longer muscle lengths (Maeo et al., Med Sci Sports Exerc).',
+        mistakes: [
+          { id: 'm1', label: 'Hips Lifting / Arching', cue: 'Keep pelvis and hips pinned firmly into the pad.' },
+          { id: 'm2', label: 'Short Bottom Stretch', cue: 'Extend back to 170°–178° for full hamstring stretch.' },
+          { id: 'm3', label: 'Fast Uncontrolled Return', cue: 'Control the 2.5s lowering back to full extension.' }
+        ]
+      },
+      {
+        id: 'hip_thrust', day: 3, name: 'Barbell Hip Thrust', defaultReps: 6,
+        camera: 'Side View', defaultYaw: 90, primaryJoint: 'hip', repDir: 'increase',
+        romStart: 100, romPeak: 176, tempo: [1.2, 1.0, 2.0], phaseLabels: ['Drive', 'Squeeze', 'Lower'], arch: 'hip_thrust',
+        keyAngles: 'Bench ~42cm; Hip: 95°–105° bottom → 172°–180° lockout (short <165°); Knee 85°–95° (vertical shins)',
+        checklist: ['Anchor ~40–45 cm bench against wall/rack', 'Rest bottom of shoulder blades on pad', 'Plant feet slightly wider than shoulders, toes out 15°–30°', 'Tuck chin (eyes forward) & brace ribcage down'],
+        execution: 'Drive out of 95°–105° hip angle over 1.2s to 172°–180° horizontal lockout with vertical 85°–95° shins, squeeze 1.0s with posterior pelvic tilt, and lower over 2.0s.',
+        research: 'Peak hip extensor torque occurs near bottom (~83° flexion; Brazil et al., PLOS ONE); full lockout + external foot rotation maximize gluteus maximus EMG (Neto et al., J Sports Sci Med).',
+        mistakes: [
+          { id: 'm1', label: 'Feet Too Far (Hamstrings)', cue: 'Scoot heels 2–5 cm closer so knees hit 85°–95° at lockout.' },
+          { id: 'm2', label: 'Arching Back / Chin Up', cue: 'Tuck your chin, look forward, and brace ribs down.' },
+          { id: 'm3', label: 'Short Lockout (<165°) / Fast Drop', cue: 'Lock out to 172°–180°, squeeze 1.0s, and lower over 2.0s.' }
+        ]
+      },
+      {
+        id: 'tibial_raise', day: 3, name: 'Tibial Raise', defaultReps: 12,
+        camera: 'Side View', defaultYaw: 90, primaryJoint: 'ankle', repDir: 'decrease',
+        romStart: 130, romPeak: 82, tempo: [1.0, 1.0, 2.0], phaseLabels: ['Lift', 'Squeeze', 'Lower'], arch: 'tibial_raise',
+        keyAngles: 'Back flat on wall; knees straight (172°–180°); Ankle: 125°–135° bottom → 75°–88° top',
+        checklist: ['Lean upper back and glutes flat against wall', 'Keep knees straight (172°–180°)', 'Walk heels 30–45 cm out from wall', 'Avoid slapping forefoot down'],
+        execution: 'Pull toes up over 1.0s to 75°–88° full dorsiflexion, squeeze tibialis anterior 1.0s at top, and lower smoothly over 2.0s to 125°–135°.',
+        research: 'Strengthening ankle dorsiflexion improves ankle stability and knee-friendly landing/squat mechanics.',
+        mistakes: [
+          { id: 'm1', label: 'Bending Knees (<170°)', cue: 'Keep your knees locked straight (172°–180°) against the wall.' },
+          { id: 'm2', label: 'Slapping Feet Down Fast', cue: 'Control the 2.0s lowering—do not slap your toes down.' }
+        ]
+      },
+      {
+        id: 'leg_press_calf_raise', day: 3, name: 'Leg Press Calf Raise (Straight-Knee)', defaultReps: 10,
+        camera: 'Side View', defaultYaw: 90, primaryJoint: 'ankle', repDir: 'increase',
+        romStart: 80, romPeak: 138, tempo: [2.5, 1.5, 1.5, 1.0], phaseLabels: ['Lower', 'Pause', 'Press', 'Squeeze'], arch: 'leg_press_calf',
+        keyAngles: '45° sled; Knee locked 170°–175° (good 168°–176°, error <163° or ≥179°); Ankle: 75°–85° stretch → 130°–145° top',
+        checklist: ['Engage safety catches high enough to stop sled if feet slip', 'Plant only balls of feet & toes on bottom edge at hip width (heels clear)', 'Lock knees at 170°–175° soft micro-bend—never bend or hyperextend', 'Keep toes straight forward by default for balanced growth'],
+        execution: 'Let sled push toes back over 2.5s into 75°–85° dorsiflexion stretch, hold a 1.5s dead pause to eliminate Achilles bounce, press smoothly over 1.5s to 130°–145°, and squeeze 1.0s.',
+        research: 'Straight-knee raises build far more medial (+9.2% vs +0.6%) & lateral (+12.4% vs +1.7%) gastrocnemius than seated raises with equal soleus growth (Kinoshita et al., 2023). Stretched bottom range drives superior hypertrophy (Kassiano et al., 2023). Toes forward balances both heads (Nunes et al., 2020).',
+        mistakes: [
+          { id: 'm1', label: 'Knee Bending / Locking', cue: 'Keep knees locked at 168°–176°—do not bend (<163°) or hyperextend (≥179°).' },
+          { id: 'm2', label: 'Bouncing at Bottom (No Pause)', cue: 'Hold a 1.5s dead pause at 75°–85° stretch to remove Achilles bounce.' },
+          { id: 'm3', label: 'Short ROM', cue: 'Stretch fully to 75°–85° and press to 130°–145° peak extension.' },
+          { id: 'm4', label: 'Fast Drop', cue: 'Slow down—control a 2.5s eccentric lowering into the stretch.' }
+        ]
+      },
+      {
+        id: 'seated_calf_raise', day: 3, name: 'Seated Calf Raise (Bent-Knee, 90°)', defaultReps: 10,
+        camera: 'Side View', defaultYaw: 90, primaryJoint: 'ankle', repDir: 'increase',
+        romStart: 80, romPeak: 132, tempo: [3.0, 1.5, 1.5, 1.0], phaseLabels: ['Lower', 'Pause', 'Press', 'Squeeze'], arch: 'seated_calf',
+        keyAngles: 'Upright torso (85°–95°); Knee bent 90° (82°–98°); Ankle: 75°–85° stretch → 125°–140° top',
+        checklist: ['Sit upright (85°–95°) with vertical shins and knees bent 90°', 'Clamp thigh pad snugly over lower thighs just above kneecaps', 'Anchor balls of feet on block at hip width, toes straight, heels free', 'Clear safety lever before lowering into deep stretch'],
+        execution: 'Lower heels slowly over 3.0s into 75°–85° stretch, hold a 1.5s completely motionless dead pause, press smoothly over 1.5s to 125°–140° without leaning back, and squeeze 1.0s.',
+        research: 'Flexing the knee to 90° slackens the gastrocnemius (~35% lower medial gastroc EMG) while elevating deeper soleus EMG by 15%–28% during slower contractions (2024 Dynamic Plantarflexion HD-EMG Study, PMC).',
+        mistakes: [
+          { id: 'm1', label: 'Torso Heaving / Leaning Back', cue: 'Keep your torso upright (85°–95°)—do not rock back or heave.' },
+          { id: 'm2', label: 'Bouncing at Bottom (No Pause)', cue: 'Pause 1.5s motionless at the bottom so the soleus initiates the lift.' },
+          { id: 'm3', label: 'Short ROM', cue: 'Drop heels fully to 75°–85° and press to 125°–140° peak height.' },
+          { id: 'm4', label: 'Fast Descent', cue: 'Control the full 3.0s eccentric lowering into the deep stretch.' }
+        ]
+      },
+      {
+        id: 'crunches', day: 3, name: 'Crunches', defaultReps: 10,
+        camera: 'Side View', defaultYaw: 90, primaryJoint: 'trunk', repDir: 'increase',
+        romStart: 3, romPeak: 30, tempo: [1.5, 1.0, 2.5], phaseLabels: ['Curl', 'Hold', 'Lower'], arch: 'crunches',
+        keyAngles: 'Supine, knees bent 80°–100°, feet flat unanchored; Trunk lift: 0°–5° bottom → 25°–35° top (error >50°)',
+        checklist: ['Lie supine with knees bent 80°–100°', 'Keep feet flat and unanchored', 'Exhale and curl ribcage toward pelvis (~30° lift)', 'Never pull on your neck'],
+        execution: 'Curl ribcage down toward pelvis over 1.5s to 25°–35° trunk lift (shoulder blades off floor), hold 1.0s, and lower smoothly over 2.5s.',
+        research: 'Unanchored knees-bent crunches with true spinal flexion (~30° lift) maximize rectus abdominis EMG while minimizing hip-flexor takeover (Escamilla et al., Phys Ther).',
+        mistakes: [
+          { id: 'm1', label: 'Pulling Neck / Head', cue: 'Keep chin neutral—curl your ribcage, not your neck.' },
+          { id: 'm2', label: 'Sitting Up Too High (>50°)', cue: 'Lift only your shoulder blades (25°–35° spinal flexion).' },
+          { id: 'm3', label: 'Dropping Back Fast', cue: 'Control the 2.5s lowering back to the floor.' }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. DOM REFERENCES & GLOBAL STATE
+    // =========================================================================
+    const viewProgram = document.getElementById('viewProgram');
+    const viewScanner = document.getElementById('viewScanner');
+    const viewGuide = document.getElementById('viewGuide');
+    const programListsContainer = document.getElementById('programListsContainer');
+    const pickerModal = document.getElementById('pickerModal');
+    const pickerListContainer = document.getElementById('pickerListContainer');
+
+    const topExName = document.getElementById('topExName');
+    const targetRepsSelect = document.getElementById('targetRepsSelect');
+
+    const externalStatusBar = document.getElementById('externalStatusBar');
+    const externalSpinner = document.getElementById('externalSpinner');
+    const externalStatusText = document.getElementById('externalStatusText');
+    const externalStatusBtn = document.getElementById('externalStatusBtn');
+
+    const variantToggleBar = document.getElementById('variantToggleBar');
+    const variantToggleLabel = document.getElementById('variantToggleLabel');
+    const variantOptABtn = document.getElementById('variantOptABtn');
+    const variantOptBBtn = document.getElementById('variantOptBBtn');
+
+    const videoEl = document.getElementById('videoElement');
+    const canvas2d = document.getElementById('canvas2d');
+    const ctx = canvas2d.getContext('2d');
+
+    const demoTempoStrip = document.getElementById('demoTempoStrip');
+    const demoTempoPills = document.getElementById('demoTempoPills');
+    const demoTempoTotalBadge = document.getElementById('demoTempoTotalBadge');
+    const lastRepTimingBar = document.getElementById('lastRepTimingBar');
+    const lastRepTimingBadge = document.getElementById('lastRepTimingBadge');
+    const remarksBox = document.getElementById('remarksBox');
+
+    const metricReps = document.getElementById('metricReps');
+    const metricPrimaryAngle = document.getElementById('metricPrimaryAngle');
+    const metricPhase = document.getElementById('metricPhase');
+    const metricScore = document.getElementById('metricScore');
+
+    const demoControlsPanel = document.getElementById('demoControlsPanel');
+    const yawSlider2D = document.getElementById('yawSlider2D');
+    const yawReadout2D = document.getElementById('yawReadout2D');
+    const demoMistakesGrid = document.getElementById('demoMistakesGrid');
+
+    const liveControlsPanel = document.getElementById('liveControlsPanel');
+    const liveCamStatusText = document.getElementById('liveCamStatusText');
+    const liveCamAngleHint = document.getElementById('liveCamAngleHint');
+    const startStopCamBtn = document.getElementById('startStopCamBtn');
+    const wakeLockToggleBtn = document.getElementById('wakeLockToggleBtn');
+    const voiceToggleBtn = document.getElementById('voiceToggleBtn');
+    const hapticsToggleBtn = document.getElementById('hapticsToggleBtn');
+
+    const videoControlsPanel = document.getElementById('videoControlsPanel');
+    const videoPlaybackControls = document.getElementById('videoPlaybackControls');
+    const videoScrubSlider = document.getElementById('videoScrubSlider');
+    const scrubberRepMarkers = document.getElementById('scrubberRepMarkers');
+    const videoTimeCurrent = document.getElementById('videoTimeCurrent');
+    const videoTimeTotal = document.getElementById('videoTimeTotal');
+    const videoSideStatus = document.getElementById('videoSideStatus');
+
+    const repPillsContainer = document.getElementById('repPillsContainer');
+    const selectedRepDetail = document.getElementById('selectedRepDetail');
+    const openScoreReportBtn = document.getElementById('openScoreReportBtn');
+
+    const ratingModal = document.getElementById('ratingModal');
+    const ratingGaugeCircle = document.getElementById('ratingGaugeCircle');
+    const ratingScoreBig = document.getElementById('ratingScoreBig');
+    const ratingTierBadge = document.getElementById('ratingTierBadge');
+    const ratingSummaryText = document.getElementById('ratingSummaryText');
+    const categoryBarsContainer = document.getElementById('categoryBarsContainer');
+    const ratingRepList = document.getElementById('ratingRepList');
+    const ratingFixesList = document.getElementById('ratingFixesList');
+
+    // App State
+    let activeTab = 'program';
+    let currentEx = EXERCISES[0];
+    let targetReps = 8;
+    let variantMode = 'A';
+    let sensitivity = 'standard';
+    let wakeLockEnabled = true;
+    let voiceEnabled = false;
+    let hapticsEnabled = true;
+    let lastSpokenMs = 0;
+
+    // 2D Demo State
+    let yaw2D = 90;
+    let isDragging2D = false;
+    let dragStartX = 0;
+    let demoPaused = false;
+    const speedOpts = [0.5, 1.0, 1.5];
+    let demoSpeedIdx = 1;
+    let demoElapsed = 0;
+    let activeDemoMistakes = new Set();
+    let lastFrameMs = performance.now();
+
+    // MediaPipe & Camera State
+    let poseLandmarker = null;
+    let isModelLoading = false;
+    let lastPoseTs = 0;
+    let lastVideoTime = -1;
+    let cameraStream = null;
+    let facingMode = 'environment';
+    let wakeLock = null;
+    let smoothedSideBias = 0;
+
+    // Rep Tracking & Timing State
+    let repHistory = [];
+    let continuousScores = [];
+    let setModalShown = false;
+
+    let emaAngle = null;
+    let repPhase = 'START';
+    let valleyVal = 160;
+    let peakVal = 160;
+    let repStartClockMs = 0;
+    let peakEnterMs = 0;
+    let peakVideoTime = 0;
+    let peakHoldSec = 0;
+    let lastRepDoneMs = 0;
+    let repMistakeSet = new Set();
+    let debounceStartMs = null;
+
+    // =========================================================================
+    // 3. TIMING HELPERS & PROGRAM / PICKER LIST RENDERING (NAMES ONLY)
+    // =========================================================================
+    function getIdealRepSec(ex = currentEx) {
+      const sum = ex.tempo.reduce((acc, v) => acc + v, 0);
+      return Math.round(sum * 10) / 10;
+    }
+
+    function classifyRepTiming(actualSec, idealSec) {
+      const tol = Math.max(0.6, idealSec * 0.20);
+      if (actualSec < idealSec - tol) return 'Too Fast';
+      if (actualSec > idealSec + tol) return 'Too Slow';
+      return 'Perfect Timing';
+    }
+
+    function buildExerciseListHTML(rowClass) {
+      return [1, 2, 3]
+        .map((dayNum) => {
+          const dayItems = EXERCISES.filter((e) => e.day === dayNum);
+          const rows = dayItems
+            .map((ex) => {
+              const isSelected = ex.id === currentEx.id;
+              return `
+                <button data-ex-id="${ex.id}" class="${rowClass} w-full text-left px-4 py-3 rounded-2xl border transition active:scale-[0.99] flex items-center justify-between gap-3 ${
+                  isSelected
+                    ? 'bg-emerald-500/10 border-emerald-500/45 text-emerald-300'
+                    : 'bg-[#18181b] border-zinc-800/90 text-zinc-100 hover:border-zinc-700'
+                }">
+                  <span class="text-sm font-semibold truncate">${ex.name}</span>
+                  <svg class="w-4 h-4 ${isSelected ? 'text-emerald-400' : 'text-zinc-500'} shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                  </svg>
+                </button>`;
+            })
+            .join('');
+
+          return `
+            <div class="flex flex-col gap-2">
+              <h2 class="text-xs font-extrabold uppercase tracking-wider text-zinc-400 px-1">${DAY_TITLES[dayNum]}</h2>
+              <div class="flex flex-col gap-1.5">${rows}</div>
+            </div>`;
+        })
+        .join('');
+    }
+
+    function renderProgramLists() {
+      programListsContainer.innerHTML = buildExerciseListHTML('ex-row');
+      programListsContainer.querySelectorAll('.ex-row').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectExercise(btn.dataset.exId);
+          switchTab('demo');
+        });
+      });
+
+      pickerListContainer.innerHTML = buildExerciseListHTML('picker-row');
+      pickerListContainer.querySelectorAll('.picker-row').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectExercise(btn.dataset.exId);
+          pickerModal.classList.add('hidden');
+          if (activeTab === 'program') switchTab('demo');
+        });
+      });
+    }
+
+    function renderDemoTempoStrip(activeIdx = -1, elapsedInPhase = 0, isRushed = false) {
+      const idealTotal = getIdealRepSec();
+      const phases =
+        currentEx.phaseLabels.length === 2
+          ? [{ label: currentEx.phaseLabels[0], dur: currentEx.tempo[0] }, { label: currentEx.phaseLabels[1], dur: currentEx.tempo[2] }]
+          : currentEx.phaseLabels.map((lbl, i) => ({ label: lbl, dur: currentEx.tempo[i] || 0 }));
+
+      const colsClass = phases.length === 2 ? 'grid-cols-2' : phases.length === 4 ? 'grid-cols-4' : 'grid-cols-3';
+      demoTempoPills.className = `flex-1 grid ${colsClass} gap-1.5`;
+      demoTempoTotalBadge.textContent = `Total ${idealTotal.toFixed(1)}s`;
+      demoTempoTotalBadge.className = isRushed
+        ? 'px-2 py-1.5 rounded-xl bg-red-500/15 border border-red-500/40 text-[10px] font-extrabold text-red-300 font-mono tabular-nums shrink-0'
+        : 'px-2 py-1.5 rounded-xl bg-[#09090b] border border-zinc-800 text-[10px] font-extrabold text-zinc-300 font-mono tabular-nums shrink-0';
+
+      demoTempoPills.innerHTML = phases
+        .map((p, idx) => {
+          const isActive = idx === activeIdx;
+          const pct = isActive ? Math.min(100, Math.max(0, (elapsedInPhase / Math.max(0.05, p.dur)) * 100)) : 0;
+          const fillCol = isRushed ? 'bg-red-500/35' : 'bg-emerald-500/30';
+          const borderCol = isActive ? (isRushed ? 'border-red-500/70' : 'border-emerald-500/60') : 'border-zinc-800';
+          const txtCol = isActive ? (isRushed ? 'text-red-200' : 'text-emerald-300') : 'text-zinc-400';
+          const timeStr = isActive ? `${Math.min(p.dur, elapsedInPhase).toFixed(1)}s` : `${p.dur.toFixed(1)}s`;
+
+          return `
+            <div class="relative overflow-hidden rounded-xl bg-[#09090b] border ${borderCol} px-1.5 py-1.5 flex items-center justify-between gap-1">
+              <div class="absolute inset-y-0 left-0 ${fillCol}" style="width:${pct}%"></div>
+              <span class="relative z-10 text-[9px] sm:text-[10px] font-bold ${txtCol} truncate">${p.label}</span>
+              <span class="relative z-10 text-[9px] sm:text-[10px] font-extrabold font-mono tabular-nums ${isActive ? 'text-white' : 'text-zinc-500'} shrink-0">${timeStr}</span>
+            </div>`;
+        })
+        .join('');
+    }
+
+    function renderDemoMistakeButtons() {
+      demoMistakesGrid.innerHTML = currentEx.mistakes
+        .map((m) => {
+          const active = activeDemoMistakes.has(m.id);
+          return `
+            <button data-mid="${m.id}" class="mistake-btn px-3 py-2 rounded-xl text-xs font-semibold border transition flex items-center justify-between gap-2 text-left ${
+              active
+                ? 'border-red-500/70 bg-red-500/15 text-red-200'
+                : 'border-zinc-700/80 bg-[#09090b] text-zinc-200 hover:bg-zinc-800'
+            }">
+              <span class="truncate">${m.label}</span>
+              <span class="w-2.5 h-2.5 rounded-full shrink-0 ${active ? 'bg-red-500' : 'bg-zinc-600'}"></span>
+            </button>`;
+        })
+        .join('');
+
+      demoMistakesGrid.querySelectorAll('.mistake-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.mid;
+          if (activeDemoMistakes.has(id)) activeDemoMistakes.delete(id);
+          else activeDemoMistakes.add(id);
+          renderDemoMistakeButtons();
+        });
+      });
+    }
+
+    function renderGuideView() {
+      document.getElementById('guideDayLabel').textContent = DAY_TITLES[currentEx.day];
+      document.getElementById('guideExTitle').textContent = currentEx.name;
+      document.getElementById('guideCamera').textContent = currentEx.camera;
+      const tot = getIdealRepSec();
+      const tempoStr =
+        currentEx.phaseLabels.length === 2
+          ? `${currentEx.tempo[0]}s · ${currentEx.tempo[2]}s`
+          : currentEx.tempo.map((t) => `${t}s`).join(' · ');
+      document.getElementById('guideTempo').textContent = `${tempoStr} (${tot.toFixed(1)}s)`;
+      document.getElementById('guideAngles').textContent = currentEx.keyAngles;
+      document.getElementById('guideExecution').textContent = currentEx.execution;
+      document.getElementById('guideResearch').textContent = currentEx.research;
+      document.getElementById('guideChecklist').innerHTML = currentEx.checklist
+        .map(
+          (item) => `
+          <label class="flex items-start gap-2 cursor-pointer select-none">
+            <input type="checkbox" class="mt-0.5 accent-emerald-500 rounded" />
+            <span>${item}</span>
+          </label>`
+        )
+        .join('');
+      document.getElementById('guideMistakesList').innerHTML = currentEx.mistakes
+        .map((m) => `<li><strong class="text-white">${m.label}:</strong> ${m.cue}</li>`)
+        .join('');
+    }
+
+    function selectExercise(exId) {
+      const found = EXERCISES.find((e) => e.id === exId);
+      if (!found) return;
+      currentEx = found;
+      topExName.textContent = currentEx.name;
+      targetReps = currentEx.defaultReps;
+      targetRepsSelect.value = String(targetReps);
+      yaw2D = currentEx.defaultYaw;
+      yawSlider2D.value = yaw2D;
+      yawReadout2D.textContent = `${yaw2D}°`;
+      activeDemoMistakes.clear();
+      variantMode = 'A';
+      liveCamAngleHint.textContent = `Place phone ~6 ft away in ${currentEx.camera}`;
+
+      if (currentEx.variantToggle) {
+        variantToggleBar.classList.remove('hidden');
+        variantToggleLabel.textContent = currentEx.variantToggle.label;
+        variantOptABtn.textContent = currentEx.variantToggle.optA;
+        variantOptBBtn.textContent = currentEx.variantToggle.optB;
+        updateVariantButtonsUI();
+      } else {
+        variantToggleBar.classList.add('hidden');
+      }
+
+      resetSetState();
+      renderDemoMistakeButtons();
+      renderDemoTempoStrip(-1, 0, false);
+      renderGuideView();
+      renderProgramLists();
+    }
+
+    function updateVariantButtonsUI() {
+      if (variantMode === 'A') {
+        variantOptABtn.className = 'py-1.5 px-2 rounded-xl text-[11px] font-bold bg-emerald-500 text-zinc-950 shadow transition';
+        variantOptBBtn.className = 'py-1.5 px-2 rounded-xl text-[11px] font-semibold text-zinc-400 hover:text-white transition';
+      } else {
+        variantOptBBtn.className = 'py-1.5 px-2 rounded-xl text-[11px] font-bold bg-amber-400 text-zinc-950 shadow transition';
+        variantOptABtn.className = 'py-1.5 px-2 rounded-xl text-[11px] font-semibold text-zinc-400 hover:text-white transition';
+      }
+    }
+
+    // =========================================================================
+    // 4. 0.0-10.0 SCORING ENGINE & REP TIMING REPORT
+    // =========================================================================
+    function scoreRep({ romPct, stabilityOk, alignmentOk, actualSec, mistakes }) {
+      const idealSec = getIdealRepSec();
+      const timingStatus = classifyRepTiming(actualSec || idealSec, idealSec);
+      const rom = Math.max(2.5, Math.min(10, 4 + romPct * 6));
+      const stability = stabilityOk ? 10 : 4.5;
+      const alignment = alignmentOk ? 10 : 5.0;
+      const tempoScore = timingStatus === 'Perfect Timing' ? 10 : timingStatus === 'Too Slow' ? 7.2 : 4.5;
+      const control = mistakes.length === 0 && timingStatus === 'Perfect Timing' ? 10 : Math.max(4.0, 9.0 - mistakes.length * 1.8);
+
+      const total = rom * 0.25 + stability * 0.25 + alignment * 0.20 + tempoScore * 0.20 + control * 0.10;
+      return {
+        score: Math.round(total * 10) / 10,
+        actualSec: Math.round((actualSec || idealSec) * 10) / 10,
+        idealSec,
+        timingStatus,
+        cats: {
+          rom: Math.round(rom * 10) / 10,
+          stability: Math.round(stability * 10) / 10,
+          alignment: Math.round(alignment * 10) / 10,
+          tempo: Math.round(tempoScore * 10) / 10,
+          control: Math.round(control * 10) / 10
+        },
+        mistakes
+      };
+    }
+
+    function recordRep(metrics, peakTimeSec = 0) {
+      if (targetReps > 0 && repHistory.length >= targetReps) return;
+
+      const scored = scoreRep(metrics);
+      repHistory.push({ repNum: repHistory.length + 1, peakTimeSec, ...scored });
+
+      if (scored.timingStatus === 'Perfect Timing') {
+        lastRepTimingBadge.className = 'px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-[11px] font-extrabold text-emerald-300 font-mono tabular-nums';
+        lastRepTimingBadge.textContent = `Perfect Timing · ${scored.actualSec.toFixed(1)}s / ${scored.idealSec.toFixed(1)}s`;
+        if (voiceEnabled && (activeTab === 'live' || activeTab === 'video')) speakCue('Perfect timing');
+      } else if (scored.timingStatus === 'Too Fast') {
+        lastRepTimingBadge.className = 'px-2.5 py-1 rounded-lg bg-red-500/20 border border-red-500/40 text-[11px] font-extrabold text-red-300 font-mono tabular-nums';
+        lastRepTimingBadge.textContent = `Too Fast · ${scored.actualSec.toFixed(1)}s / ${scored.idealSec.toFixed(1)}s`;
+        if (voiceEnabled && (activeTab === 'live' || activeTab === 'video')) speakCue('Too fast, slow down');
+      } else {
+        lastRepTimingBadge.className = 'px-2.5 py-1 rounded-lg bg-amber-400/20 border border-amber-400/40 text-[11px] font-extrabold text-amber-300 font-mono tabular-nums';
+        lastRepTimingBadge.textContent = `Too Slow · ${scored.actualSec.toFixed(1)}s / ${scored.idealSec.toFixed(1)}s`;
+      }
+
+      if (hapticsEnabled && navigator.vibrate) {
+        navigator.vibrate(scored.mistakes.length > 0 || scored.timingStatus === 'Too Fast' ? [35, 30, 35] : 25);
+      }
+
+      renderRepPillsAndMarkers();
+      updateScoreAndRepsUI();
+
+      if (targetReps > 0 && repHistory.length === targetReps && !setModalShown) {
+        setModalShown = true;
+        if (activeTab === 'demo') {
+          demoPaused = true;
+          document.getElementById('demoPlayPauseBtn').textContent = 'Play';
+        }
+        openRatingModal();
+      }
+    }
+
+    function updateScoreAndRepsUI() {
+      const c = repHistory.length;
+      metricReps.textContent = targetReps === 0 ? `${c}` : `${c} / ${targetReps}`;
+
+      let avg = null;
+      if (c > 0) avg = repHistory.reduce((s, r) => s + r.score, 0) / c;
+      else if (continuousScores.length > 0) avg = continuousScores.reduce((a, b) => a + b, 0) / continuousScores.length;
+
+      if (avg === null) {
+        metricScore.textContent = '--';
+        metricScore.className = 'text-sm sm:text-base font-extrabold text-zinc-400 font-mono tabular-nums mt-0.5';
+      } else {
+        const s = Math.round(avg * 10) / 10;
+        metricScore.textContent = s.toFixed(1);
+        metricScore.className = `text-sm sm:text-base font-extrabold font-mono tabular-nums mt-0.5 ${
+          s >= 8.0 ? 'text-emerald-400' : s >= 6.0 ? 'text-amber-400' : 'text-red-400'
+        }`;
+      }
+    }
+
+    function renderRepPillsAndMarkers() {
+      if (repHistory.length === 0) {
+        repPillsContainer.innerHTML = '<span class="text-xs text-zinc-500">No completed reps yet.</span>';
+        scrubberRepMarkers.innerHTML = '';
+        selectedRepDetail.classList.add('hidden');
+        return;
+      }
+
+      repPillsContainer.innerHTML = repHistory
+        .map((r, i) => {
+          const cls =
+            r.score >= 8.0
+              ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300'
+              : r.score >= 6.0
+              ? 'bg-amber-400/15 border-amber-400/50 text-amber-300'
+              : 'bg-red-500/15 border-red-500/50 text-red-300';
+          const shortTag = r.timingStatus === 'Perfect Timing' ? 'Perfect' : r.timingStatus;
+          return `<button data-ridx="${i}" class="rep-pill px-2.5 py-1 rounded-xl border text-[11px] font-bold font-mono tabular-nums ${cls}">#${r.repNum} · ${r.score.toFixed(1)} · ${shortTag} ${r.actualSec.toFixed(1)}s</button>`;
+        })
+        .join('');
+
+      repPillsContainer.querySelectorAll('.rep-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const r = repHistory[parseInt(btn.dataset.ridx, 10)];
+          if (!r) return;
+          if (activeTab === 'video' && videoEl.duration) {
+            videoEl.currentTime = Math.max(0, r.peakTimeSec);
+            videoEl.pause();
+            document.getElementById('videoPlayPauseBtn').textContent = 'Play';
+            lastVideoTime = -1;
+          }
+          selectedRepDetail.classList.remove('hidden');
+          const ok = r.mistakes.length === 0 && r.timingStatus === 'Perfect Timing';
+          selectedRepDetail.className = ok
+            ? 'rounded-xl p-2.5 text-xs border bg-emerald-500/15 border-emerald-500/40 text-emerald-200'
+            : 'rounded-xl p-2.5 text-xs border bg-red-500/15 border-red-500/40 text-red-200';
+          selectedRepDetail.innerHTML =
+            r.mistakes.length === 0
+              ? `<strong>Rep #${r.repNum} (${r.score.toFixed(1)}/10 · ${r.timingStatus} ${r.actualSec.toFixed(1)}s):</strong> Clean form &amp; full ROM.`
+              : `<strong>Rep #${r.repNum} (${r.score.toFixed(1)}/10 · ${r.timingStatus} ${r.actualSec.toFixed(1)}s):</strong> ${r.mistakes.join(' • ')}`;
+        });
+      });
+
+      if (activeTab === 'video' && videoEl.duration > 0) {
+        scrubberRepMarkers.innerHTML = repHistory
+          .map((r) => {
+            const pct = Math.min(99, Math.max(1, (r.peakTimeSec / videoEl.duration) * 100));
+            const col = r.score >= 8.0 ? 'bg-emerald-400' : r.score >= 6.0 ? 'bg-amber-400' : 'bg-red-500';
+            return `<span class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full ${col} ring-2 ring-[#09090b]" style="left:${pct}%"></span>`;
+          })
+          .join('');
+      }
+    }
+
+    function resetSetState() {
+      repHistory = [];
+      continuousScores = [];
+      setModalShown = false;
+      emaAngle = null;
+      repPhase = 'START';
+      valleyVal = currentEx.romStart;
+      peakVal = currentEx.romStart;
+      repStartClockMs = 0;
+      peakHoldSec = 0;
+      lastRepDoneMs = 0;
+      repMistakeSet.clear();
+      debounceStartMs = null;
+      demoElapsed = 0;
+      lastRepTimingBadge.className = 'px-2.5 py-1 rounded-lg bg-zinc-800 text-[11px] font-extrabold text-zinc-300 font-mono tabular-nums';
+      lastRepTimingBadge.textContent = `Target: ${getIdealRepSec().toFixed(1)}s / rep`;
+      renderRepPillsAndMarkers();
+      updateScoreAndRepsUI();
+    }
+
+    function openRatingModal() {
+      const c = repHistory.length;
+      let overall = 0;
+      const catAvg = { rom: 0, stability: 0, alignment: 0, tempo: 0, control: 0 };
+      const freq = {};
+      let perfectCount = 0, fastCount = 0, slowCount = 0, sumSec = 0;
+
+      if (c > 0) {
+        repHistory.forEach((r) => {
+          overall += r.score;
+          sumSec += r.actualSec;
+          if (r.timingStatus === 'Perfect Timing') perfectCount++;
+          else if (r.timingStatus === 'Too Fast') fastCount++;
+          else slowCount++;
+          Object.keys(catAvg).forEach((k) => (catAvg[k] += r.cats[k]));
+          r.mistakes.forEach((m) => (freq[m] = (freq[m] || 0) + 1));
+        });
+        overall = Math.round((overall / c) * 10) / 10;
+        Object.keys(catAvg).forEach((k) => (catAvg[k] = Math.round((catAvg[k] / c) * 10) / 10));
+      } else if (continuousScores.length > 0) {
+        overall = Math.round((continuousScores.reduce((a, b) => a + b, 0) / continuousScores.length) * 10) / 10;
+        Object.keys(catAvg).forEach((k) => (catAvg[k] = overall));
+      }
+
+      document.getElementById('ratingExSub').textContent = currentEx.name;
+      ratingScoreBig.textContent = overall.toFixed(1);
+
+      let stroke = '#ef4444', tier = 'Needs Work', bCls = 'bg-red-500/20 text-red-300 border-red-500/40';
+      if (c === 0 && continuousScores.length === 0) {
+        tier = 'No Data'; stroke = '#71717a'; bCls = 'bg-zinc-700/40 text-zinc-300 border-zinc-600';
+      } else if (overall >= 8.5) {
+        tier = 'Elite Form'; stroke = '#22c55e'; bCls = 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
+      } else if (overall >= 7.0) {
+        tier = 'Solid Set'; stroke = '#22c55e'; bCls = 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
+      } else if (overall >= 5.5) {
+        tier = 'Moderate Drift'; stroke = '#f59e0b'; bCls = 'bg-amber-400/20 text-amber-300 border-amber-400/40';
+      }
+
+      ratingTierBadge.textContent = tier;
+      ratingTierBadge.className = `self-start px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase border ${bCls}`;
+      ratingSummaryText.textContent = c > 0
+        ? `Analyzed ${c} completed rep${c > 1 ? 's' : ''} against ideal ${currentEx.name} biomechanics.`
+        : `Complete reps in 2D Demo, Live, or Video mode to score your set.`;
+
+      const idealSec = getIdealRepSec();
+      const avgSec = c > 0 ? sumSec / c : 0;
+      document.getElementById('timingAvgVal').textContent = c > 0 ? `${avgSec.toFixed(1)}s` : '--';
+      document.getElementById('timingTargetVal').textContent = `${idealSec.toFixed(1)}s`;
+      document.getElementById('timingCountsVal').innerHTML = `<span class="text-emerald-400">${perfectCount}</span>/<span class="text-red-400">${fastCount}</span>/<span class="text-amber-400">${slowCount}</span>`;
+
+      const verdictBadge = document.getElementById('timingVerdictBadge');
+      if (c === 0) {
+        verdictBadge.textContent = 'No Reps';
+        verdictBadge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase border bg-zinc-800 text-zinc-400 border-zinc-700';
+      } else {
+        const overallTiming = classifyRepTiming(avgSec, idealSec);
+        if (overallTiming === 'Perfect Timing') {
+          verdictBadge.textContent = 'Perfect Timing';
+          verdictBadge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase border bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
+        } else if (overallTiming === 'Too Fast') {
+          verdictBadge.textContent = 'Performed Too Fast';
+          verdictBadge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase border bg-red-500/20 text-red-300 border-red-500/40';
+        } else {
+          verdictBadge.textContent = 'Performed Too Slow';
+          verdictBadge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase border bg-amber-400/20 text-amber-300 border-amber-400/40';
+        }
+      }
+
+      const circ = 314.16;
+      ratingGaugeCircle.setAttribute('stroke', stroke);
+      ratingGaugeCircle.style.strokeDashoffset = circ;
+      ratingModal.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        ratingGaugeCircle.style.strokeDashoffset = (circ - (overall / 10) * circ).toFixed(2);
+      });
+
+      const cats = [
+        ['rom', 'Range of Motion (25%)'],
+        ['stability', 'Stability & Alignment (25%)'],
+        ['alignment', 'Joint Angles (20%)'],
+        ['tempo', 'Tempo & Timing (20%)'],
+        ['control', 'Control (10%)']
+      ];
+      categoryBarsContainer.innerHTML = cats
+        .map(([k, lbl]) => {
+          const v = catAvg[k];
+          const col = v >= 8 ? 'bg-emerald-500' : v >= 6 ? 'bg-amber-400' : 'bg-red-500';
+          return `<div class="flex flex-col gap-1"><div class="flex justify-between text-xs"><span class="text-zinc-300 font-semibold">${lbl}</span><span class="font-extrabold text-white font-mono">${v.toFixed(1)}/10</span></div><div class="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden"><div class="h-full rounded-full ${col}" style="width:${v * 10}%"></div></div></div>`;
+        })
+        .join('');
+
+      ratingRepList.innerHTML =
+        c === 0
+          ? '<p class="text-xs text-zinc-500">No reps recorded yet.</p>'
+          : repHistory
+              .map((r) => {
+                const tCol = r.timingStatus === 'Perfect Timing' ? 'text-emerald-400' : r.timingStatus === 'Too Fast' ? 'text-red-400' : 'text-amber-400';
+                const tLbl = r.timingStatus === 'Perfect Timing' ? 'Perfect' : r.timingStatus;
+                return `<div class="flex items-center justify-between gap-2 bg-[#09090b] border border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs"><span class="font-bold font-mono text-white">#${r.repNum} · ${r.score.toFixed(1)}/10</span><span class="font-bold font-mono ${tCol}">${r.actualSec.toFixed(1)}s / ${r.idealSec.toFixed(1)}s · ${tLbl}</span></div>`;
+              })
+              .join('');
+
+      const sorted = Object.entries(freq).sort((a, b) => b[1] - a[1]);
+      if (fastCount > 0) sorted.unshift(['Slow down your tempo to match the target rep duration.', fastCount]);
+      ratingFixesList.innerHTML =
+        sorted.length === 0
+          ? c > 0
+            ? '<li class="text-emerald-300 font-semibold">Great execution &amp; perfect pacing! Maintain full ROM and controlled tempo.</li>'
+            : '<li>Run a set to see personalized fixes.</li>'
+          : sorted
+              .slice(0, 3)
+              .map(([msg, n]) => `<li><strong class="text-white">(${n}x)</strong> ${msg}</li>`)
+              .join('');
+    }
+
+    // =========================================================================
+    // 5. CLEAN CANVAS DRAWING HELPERS (LINES, DOTS, RINGS & BARE ° ONLY)
+    // =========================================================================
+    function drawLine(p1, p2, color, width = 4.5, dashed = false) {
+      ctx.save();
+      if (dashed) ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawDot(pt, isBad, r = 5.5) {
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, isBad ? r + 2 : r, 0, Math.PI * 2);
+      ctx.fillStyle = isBad ? '#ef4444' : '#22c55e';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#09090b';
+      ctx.stroke();
+    }
+
+    function drawPulseRing(pt, now) {
+      const pulse = (Math.sin(now / 110) + 1) / 2;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, 11 + pulse * 13, 0, Math.PI * 2);
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = `rgba(239, 68, 68, ${0.95 - pulse * 0.65})`;
+      ctx.stroke();
+    }
+
+    function drawBareDegree(pt, degVal, isBad, ox = 12, oy = -8) {
+      const text = `${Math.round(degVal)}°`;
+      ctx.save();
+      ctx.font = '800 13px Inter, system-ui, sans-serif';
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = 'rgba(9, 9, 11, 0.92)';
+      ctx.strokeText(text, pt.x + ox, pt.y + oy);
+      ctx.fillStyle = isBad ? '#fca5a5' : '#86efac';
+      ctx.fillText(text, pt.x + ox, pt.y + oy);
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 6. ROTATABLE 2D ORTHOGRAPHIC DEMO ENGINE (ALL 20 EXERCISES)
+    // =========================================================================
+    function projectOrtho(p, yawDeg, w, h) {
+      const yaw = (yawDeg * Math.PI) / 180;
+      const x1 = p.x * Math.cos(yaw) + p.z * Math.sin(yaw);
+      const scale = Math.min(w, h) * 0.45;
+      return { x: w * 0.5 + x1 * scale, y: h * 0.88 - p.y * scale };
+    }
+
+    function update2DDemo(now, dtSec) {
+      const isFourPhase = currentEx.tempo.length === 4;
+      const hasNoPauseFault = isFourPhase && activeDemoMistakes.has('m2');
+      const fastFault =
+        activeDemoMistakes.has('m4') ||
+        (activeDemoMistakes.has('m3') && currentEx.mistakes.some((m) => m.id === 'm3' && /fast|drop|tempo/i.test(m.label))) ||
+        (activeDemoMistakes.has('m2') && currentEx.mistakes.some((m) => m.id === 'm2' && /fast|drop|slap/i.test(m.label)));
+
+      let phase = 'START', prog = 0, activePhaseIdx = -1, elapsedInPhase = 0;
+
+      if (isFourPhase) {
+        const d0 = fastFault ? Math.max(0.6, currentEx.tempo[0] * 0.35) : currentEx.tempo[0];
+        const d1 = hasNoPauseFault ? 0.08 : currentEx.tempo[1];
+        const d2 = fastFault ? Math.max(0.5, currentEx.tempo[2] * 0.45) : currentEx.tempo[2];
+        const d3 = fastFault ? 0.2 : currentEx.tempo[3];
+        const total = d0 + d1 + d2 + d3;
+
+        if (!demoPaused) {
+          demoElapsed += dtSec * speedOpts[demoSpeedIdx];
+          if (demoElapsed >= total) {
+            const activeList = currentEx.mistakes.filter((m) => activeDemoMistakes.has(m.id)).map((m) => m.cue);
+            recordRep({
+              romPct: activeDemoMistakes.has('m3') ? 0.65 : 1.0,
+              stabilityOk: !activeDemoMistakes.has('m1'),
+              alignmentOk: activeList.length === 0,
+              actualSec: total,
+              mistakes: activeList
+            }, 0);
+            demoElapsed %= total;
+          }
+        }
+
+        if (demoElapsed < d0) {
+          phase = currentEx.phaseLabels[0].toUpperCase();
+          prog = 0.5 + 0.5 * Math.cos(Math.PI * (demoElapsed / d0));
+          activePhaseIdx = 0; elapsedInPhase = demoElapsed;
+        } else if (demoElapsed < d0 + d1) {
+          phase = currentEx.phaseLabels[1].toUpperCase();
+          prog = 0;
+          activePhaseIdx = 1; elapsedInPhase = demoElapsed - d0;
+        } else if (demoElapsed < d0 + d1 + d2) {
+          phase = currentEx.phaseLabels[2].toUpperCase();
+          prog = 0.5 - 0.5 * Math.cos(Math.PI * ((demoElapsed - d0 - d1) / d2));
+          activePhaseIdx = 2; elapsedInPhase = demoElapsed - d0 - d1;
+        } else {
+          phase = currentEx.phaseLabels[3].toUpperCase();
+          prog = 1;
+          activePhaseIdx = 3; elapsedInPhase = demoElapsed - d0 - d1 - d2;
+        }
+      } else {
+        const [tUp, tHold, tDown] = currentEx.tempo;
+        const durUp = fastFault ? Math.max(0.45, tUp * 0.4) : tUp;
+        const durHold = fastFault ? 0.1 : tHold;
+        const durDown = fastFault ? Math.max(0.45, tDown * 0.35) : tDown;
+        const durRest = 0.35;
+        const total = durUp + durHold + durDown + durRest;
+
+        if (!demoPaused) {
+          demoElapsed += dtSec * speedOpts[demoSpeedIdx];
+          if (demoElapsed >= total) {
+            const activeList = currentEx.mistakes.filter((m) => activeDemoMistakes.has(m.id)).map((m) => m.cue);
+            recordRep({
+              romPct: activeDemoMistakes.has('m3') || activeDemoMistakes.has('m2') ? 0.65 : 1.0,
+              stabilityOk: !activeDemoMistakes.has('m1'),
+              alignmentOk: activeList.length === 0,
+              actualSec: durUp + durHold + durDown,
+              mistakes: activeList
+            }, 0);
+            demoElapsed %= total;
+          }
+        }
+
+        if (demoElapsed < durUp) {
+          phase = currentEx.phaseLabels[0].toUpperCase();
+          prog = 0.5 - 0.5 * Math.cos(Math.PI * (demoElapsed / durUp));
+          activePhaseIdx = 0; elapsedInPhase = demoElapsed;
+        } else if (demoElapsed < durUp + durHold) {
+          phase = (currentEx.phaseLabels[1] || 'HOLD').toUpperCase();
+          prog = 1; activePhaseIdx = 1; elapsedInPhase = demoElapsed - durUp;
+        } else if (demoElapsed < durUp + durHold + durDown) {
+          phase = (currentEx.phaseLabels[currentEx.phaseLabels.length - 1] || 'LOWER').toUpperCase();
+          prog = 0.5 + 0.5 * Math.cos(Math.PI * ((demoElapsed - durUp - durHold) / durDown));
+          activePhaseIdx = currentEx.phaseLabels.length === 2 ? 1 : 2;
+          elapsedInPhase = demoElapsed - durUp - durHold;
+        } else {
+          phase = 'START'; prog = 0; activePhaseIdx = -1; elapsedInPhase = 0;
+        }
+      }
+
+      renderDemoTempoStrip(activePhaseIdx, elapsedInPhase, fastFault || hasNoPauseFault);
+
+      const w = canvas2d.clientWidth, h = canvas2d.clientHeight;
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(0, 0, w, h);
+
+      const P = (pt) => projectOrtho(pt, yaw2D, w, h);
+      drawLine(P({ x: -0.95, y: 0, z: 0 }), P({ x: 0.95, y: 0, z: 0 }), '#27272a', 2);
+
+      const hasM1 = activeDemoMistakes.has('m1');
+      const hasM2 = activeDemoMistakes.has('m2');
+      const hasM3 = activeDemoMistakes.has('m3');
+      const G = '#22c55e', R = '#ef4444';
+
+      // Default standing skeleton coordinates
+      let shL = { x: -0.2, y: 1.42, z: 0 }, shR = { x: 0.2, y: 1.42, z: 0 };
+      let hipL = { x: -0.13, y: 0.92, z: 0 }, hipR = { x: 0.13, y: 0.92, z: 0 };
+      let knL = { x: -0.14, y: 0.48, z: 0 }, knR = { x: 0.14, y: 0.48, z: 0 };
+      let anL = { x: -0.14, y: 0.05, z: 0 }, anR = { x: 0.14, y: 0.05, z: 0 };
+      let elL = { x: -0.24, y: 1.12, z: 0 }, elR = { x: 0.24, y: 1.12, z: 0 };
+      let wrL = { x: -0.24, y: 0.84, z: 0.1 }, wrR = { x: 0.24, y: 0.84, z: 0.1 };
+      let head = { x: 0, y: 1.62, z: 0 };
+      let primaryAngle = currentEx.romStart + prog * (currentEx.romPeak - currentEx.romStart);
+      let angleAnchor = elR;
+
+      const a = currentEx.arch;
+      if (a === 'standing_curl') {
+        const sway = hasM1 ? Math.sin(prog * Math.PI) * 0.14 : 0;
+        const drift = hasM2 ? prog * 0.16 : (variantMode === 'B' && prog > 0.65 ? (prog - 0.65) * 0.28 : 0.02);
+        const startAng = hasM3 ? 142 : 170;
+        const topAng = currentEx.romPeak;
+        primaryAngle = startAng - prog * (startAng - topAng);
+        const flexRad = ((180 - primaryAngle) * Math.PI) / 180;
+        shL.z = -sway; shR.z = -sway; head.z = -sway;
+        elL = { x: -0.23, y: 1.12, z: -sway + drift };
+        elR = { x: 0.23, y: 1.12, z: -sway + drift };
+        wrL = { x: -0.24, y: elL.y - Math.cos(flexRad) * 0.28, z: elL.z + Math.sin(flexRad) * 0.28 };
+        wrR = { x: 0.24, y: elR.y - Math.cos(flexRad) * 0.28, z: elR.z + Math.sin(flexRad) * 0.28 };
+        drawLine(P({ x: -0.58, y: wrL.y, z: wrL.z }), P({ x: 0.58, y: wrR.y, z: wrR.z }), '#71717a', 3.5);
+        angleAnchor = elR;
+      } else if (a === 'incline_curl') {
+        drawLine(P({ x: 0, y: 0.42, z: -0.1 }), P({ x: 0, y: 1.12, z: -0.62 }), '#3f3f46', 7);
+        hipL = { x: -0.13, y: 0.52, z: -0.05 }; hipR = { x: 0.13, y: 0.52, z: -0.05 };
+        knL = { x: -0.14, y: 0.48, z: 0.36 }; knR = { x: 0.14, y: 0.48, z: 0.36 };
+        anL = { x: -0.14, y: 0.05, z: 0.36 }; anR = { x: 0.14, y: 0.05, z: 0.36 };
+        const lift = hasM3 ? 0.12 : 0;
+        shL = { x: -0.2, y: 0.96, z: -0.42 + lift }; shR = { x: 0.2, y: 0.96, z: -0.42 + lift };
+        head = { x: 0, y: 1.16, z: -0.52 + lift };
+        const drift = hasM1 ? prog * 0.20 : 0;
+        elL = { x: -0.24, y: 0.66, z: shL.z + drift }; elR = { x: 0.24, y: 0.66, z: shR.z + drift };
+        const botAng = hasM2 ? 176 : 162;
+        primaryAngle = botAng - prog * (botAng - 42);
+        const flexRad = ((180 - primaryAngle) * Math.PI) / 180;
+        wrL = { x: -0.24, y: elL.y - Math.cos(flexRad) * 0.28, z: elL.z + Math.sin(flexRad) * 0.28 };
+        wrR = { x: 0.24, y: elR.y - Math.cos(flexRad) * 0.28, z: elR.z + Math.sin(flexRad) * 0.28 };
+        angleAnchor = elR;
+      } else if (a === 'reverse_ohp') {
+        // Chest-Supported Reverse Machine OHP: user faces the slightly reclined seat pad (75°-85° from horizontal)
+        // Seat pad in front (+Z = +0.20 at base, +0.28 at chest top)
+        drawLine(P({ x: 0, y: 0.44, z: -0.16 }), P({ x: 0, y: 0.44, z: 0.20 }), '#3f3f46', 7);
+        drawLine(P({ x: 0, y: 0.44, z: 0.20 }), P({ x: 0, y: 1.06, z: 0.28 }), '#52525b', 8);
+        // Feet planted firmly underneath / slightly behind hips
+        hipL = { x: -0.14, y: 0.50, z: 0.02 }; hipR = { x: 0.14, y: 0.50, z: 0.02 };
+        knL = { x: -0.22, y: 0.42, z: 0.22 }; knR = { x: 0.22, y: 0.42, z: 0.22 };
+        anL = { x: -0.22, y: 0.05, z: -0.02 }; anR = { x: 0.22, y: 0.05, z: -0.02 };
+        // Sternum braced against pad (or peeling back if m1: Chest Off Pad / Arch Back)
+        const archBack = hasM1 ? 0.16 * prog : 0;
+        const shrug = hasM3 ? 0.06 * prog : 0;
+        shL = { x: -0.20, y: 1.02 + shrug, z: 0.18 - archBack };
+        shR = { x: 0.20, y: 1.02 + shrug, z: 0.18 - archBack };
+        head = { x: 0, y: 1.24, z: 0.18 - archBack };
+        // Elbows 20°-30° forward in scapular plane (+Z), or behind torso (-Z) if m2
+        const elbZ = hasM2 ? -0.08 : 0.28;
+        const topAng = hasM3 ? 178 : 165;
+        primaryAngle = 85 + prog * (topAng - 85);
+        elL = { x: -0.32, y: 0.90 + prog * 0.34, z: elbZ - archBack * 0.5 };
+        elR = { x: 0.32, y: 0.90 + prog * 0.34, z: elbZ - archBack * 0.5 };
+        wrL = { x: -0.30, y: 1.18 + prog * 0.42, z: 0.24 - archBack * 0.4 };
+        wrR = { x: 0.30, y: 1.18 + prog * 0.42, z: 0.24 - archBack * 0.4 };
+        // Overhead machine handles
+        drawLine(P({ x: -0.34, y: wrL.y, z: wrL.z - 0.08 }), P({ x: -0.34, y: wrL.y, z: wrL.z + 0.08 }), '#71717a', 4);
+        drawLine(P({ x: 0.34, y: wrR.y, z: wrR.z - 0.08 }), P({ x: 0.34, y: wrR.y, z: wrR.z + 0.08 }), '#71717a', 4);
+        angleAnchor = elR;
+      } else if (a === 'lat_pulldown') {
+        drawLine(P({ x: 0, y: 0.46, z: -0.18 }), P({ x: 0, y: 0.46, z: 0.18 }), '#3f3f46', 6);
+        hipL = { x: -0.13, y: 0.52, z: 0 }; hipR = { x: 0.13, y: 0.52, z: 0 };
+        knL = { x: -0.15, y: 0.48, z: 0.38 }; knR = { x: 0.15, y: 0.48, z: 0.38 };
+        anL = { x: -0.15, y: 0.05, z: 0.38 }; anR = { x: 0.15, y: 0.05, z: 0.38 };
+        const lean = hasM1 ? -0.28 : -0.11;
+        shL = { x: -0.2, y: 1.02, z: lean }; shR = { x: 0.2, y: 1.02, z: lean };
+        head = { x: 0, y: 1.24, z: lean };
+        const p = 1 - prog;
+        elL = { x: -0.34, y: 0.88 + p * 0.36, z: lean + 0.05 };
+        elR = { x: 0.34, y: 0.88 + p * 0.36, z: lean + 0.05 };
+        wrL = { x: -0.36, y: 1.14 + p * 0.46, z: lean + 0.08 };
+        wrR = { x: 0.36, y: 1.14 + p * 0.46, z: lean + 0.08 };
+        drawLine(P({ x: -0.54, y: wrL.y, z: wrL.z }), P({ x: 0.54, y: wrR.y, z: wrR.z }), '#71717a', 3.5);
+        angleAnchor = elR;
+      } else if (a === 'pec_deck' || a === 'machine_row') {
+        drawLine(P({ x: 0, y: 0.46, z: -0.18 }), P({ x: 0, y: 1.12, z: -0.18 }), '#3f3f46', 6);
+        hipL = { x: -0.13, y: 0.52, z: 0 }; hipR = { x: 0.13, y: 0.52, z: 0 };
+        knL = { x: -0.15, y: 0.48, z: 0.38 }; knR = { x: 0.15, y: 0.48, z: 0.38 };
+        anL = { x: -0.15, y: 0.05, z: 0.38 }; anR = { x: 0.15, y: 0.05, z: 0.38 };
+        shL = { x: -0.2, y: 1.02, z: -0.05 }; shR = { x: 0.2, y: 1.02, z: -0.05 };
+        head = { x: 0, y: 1.24, z: -0.05 };
+        if (a === 'pec_deck') {
+          const ang = (hasM1 ? -0.25 : 0.05) + prog * 1.35;
+          elL = { x: -0.2 - Math.cos(ang) * 0.28, y: 0.98, z: Math.sin(ang) * 0.28 };
+          elR = { x: 0.2 + Math.cos(ang) * 0.28, y: 0.98, z: Math.sin(ang) * 0.28 };
+          wrL = { x: elL.x - Math.cos(ang + (hasM2 ? 0.7 : 0.25)) * 0.24, y: 0.98, z: elL.z + Math.sin(ang + (hasM2 ? 0.7 : 0.25)) * 0.24 };
+          wrR = { x: elR.x + Math.cos(ang + (hasM2 ? 0.7 : 0.25)) * 0.24, y: 0.98, z: elR.z + Math.sin(ang + (hasM2 ? 0.7 : 0.25)) * 0.24 };
+          primaryAngle = hasM2 ? 132 : 162;
+        } else {
+          const pullZ = 0.42 - prog * 0.46;
+          const flare = currentEx.id === 'wide_machine_row' ? 0.36 : 0.22;
+          elL = { x: -flare, y: 0.94, z: pullZ - 0.14 };
+          elR = { x: flare, y: 0.94, z: pullZ - 0.14 };
+          wrL = { x: -0.26, y: 0.96, z: pullZ + 0.12 };
+          wrR = { x: 0.26, y: 0.96, z: pullZ + 0.12 };
+        }
+        angleAnchor = elR;
+      } else if (a === 'incline_bench') {
+        drawLine(P({ x: 0, y: 0.40, z: -0.10 }), P({ x: 0, y: 0.85, z: -0.78 }), '#3f3f46', 7);
+        hipL = { x: -0.13, y: 0.46, z: -0.05 }; hipR = { x: 0.13, y: 0.46, z: -0.05 };
+        knL = { x: -0.15, y: 0.44, z: 0.38 }; knR = { x: 0.15, y: 0.44, z: 0.38 };
+        anL = { x: -0.15, y: 0.05, z: 0.38 }; anR = { x: 0.15, y: 0.05, z: 0.38 };
+        shL = { x: -0.2, y: 0.74, z: -0.54 }; shR = { x: 0.2, y: 0.74, z: -0.54 };
+        head = { x: 0, y: 0.86, z: -0.72 };
+        const liftY = prog * 0.36;
+        elL = { x: hasM1 ? -0.44 : -0.32, y: 0.72 + liftY * 0.7, z: -0.36 };
+        elR = { x: hasM1 ? 0.44 : 0.32, y: 0.72 + liftY * 0.7, z: -0.36 };
+        wrL = { x: -0.26, y: 0.94 + liftY, z: -0.34 };
+        wrR = { x: 0.26, y: 0.94 + liftY, z: -0.34 };
+        drawLine(P({ x: -0.58, y: wrL.y, z: wrL.z }), P({ x: 0.58, y: wrR.y, z: wrR.z }), '#71717a', 3.5);
+        angleAnchor = elR;
+      } else if (a === 'pushdown') {
+        const drift = hasM1 ? 0.16 : 0;
+        elL = { x: -0.22, y: 1.12, z: 0.04 + drift }; elR = { x: 0.22, y: 1.12, z: 0.04 + drift };
+        const ang = (105 - prog * 100) * (Math.PI / 180);
+        wrL = { x: -0.18, y: elL.y - Math.cos(ang) * 0.28, z: elL.z + Math.sin(ang) * 0.28 };
+        wrR = { x: 0.18, y: elR.y - Math.cos(ang) * 0.28, z: elR.z + Math.sin(ang) * 0.28 };
+        angleAnchor = elR;
+      } else if (a === 'lateral_raise') {
+        const liftRad = (12 + prog * 78) * (Math.PI / 180);
+        const bend = hasM2 ? 0.15 : 0.28;
+        elL = { x: -0.2 - Math.sin(liftRad) * 0.28, y: 1.42 - Math.cos(liftRad) * 0.28, z: 0.10 };
+        elR = { x: 0.2 + Math.sin(liftRad) * 0.28, y: 1.42 - Math.cos(liftRad) * 0.28, z: 0.10 };
+        wrL = { x: elL.x - Math.sin(liftRad) * bend, y: elL.y - Math.cos(liftRad) * bend, z: 0.18 };
+        wrR = { x: elR.x + Math.sin(liftRad) * bend, y: elR.y - Math.cos(liftRad) * bend, z: 0.18 };
+        angleAnchor = shR;
+      } else if (a === 'leg_extension' || a === 'hamstring_curl') {
+        const isLying = a === 'hamstring_curl' && variantMode === 'B';
+        if (isLying) {
+          drawLine(P({ x: 0, y: 0.56, z: -0.60 }), P({ x: 0, y: 0.56, z: 0.28 }), '#3f3f46', 7);
+          shL = { x: -0.2, y: 0.64, z: -0.48 }; shR = { x: 0.2, y: 0.64, z: -0.48 };
+          head = { x: 0, y: 0.68, z: -0.68 };
+          const lift = hasM1 ? prog * 0.14 : 0;
+          hipL = { x: -0.13, y: 0.62 + lift, z: -0.05 }; hipR = { x: 0.13, y: 0.62 + lift, z: -0.05 };
+          knL = { x: -0.14, y: 0.60, z: 0.34 }; knR = { x: 0.14, y: 0.60, z: 0.34 };
+          const curlRad = (6 + prog * 104) * (Math.PI / 180);
+          anL = { x: -0.14, y: knL.y + Math.sin(curlRad) * 0.40, z: knL.z + Math.cos(curlRad) * 0.40 };
+          anR = { x: 0.14, y: knR.y + Math.sin(curlRad) * 0.40, z: knR.z + Math.cos(curlRad) * 0.40 };
+        } else {
+          drawLine(P({ x: 0, y: 0.56, z: -0.18 }), P({ x: 0, y: 0.56, z: 0.28 }), '#3f3f46', 7);
+          drawLine(P({ x: 0, y: 0.56, z: -0.18 }), P({ x: 0, y: 1.06, z: -0.44 }), '#3f3f46', 7);
+          const lift = hasM1 ? prog * 0.14 : 0;
+          hipL = { x: -0.13, y: 0.62 + lift, z: -0.10 }; hipR = { x: 0.13, y: 0.62 + lift, z: -0.10 };
+          shL = { x: -0.2, y: 1.02, z: -0.34 }; shR = { x: 0.2, y: 1.02, z: -0.34 };
+          head = { x: 0, y: 1.20, z: -0.42 };
+          knL = { x: -0.14, y: 0.62, z: 0.28 }; knR = { x: 0.14, y: 0.62, z: 0.28 };
+          const isExt = a === 'leg_extension';
+          const maxAng = isExt && variantMode === 'B' ? 140 : 174;
+          const angDeg = isExt ? 85 + prog * (maxAng - 85) : 174 - prog * 104;
+          primaryAngle = angDeg;
+          const shinRad = ((180 - angDeg) * Math.PI) / 180;
+          anL = { x: -0.14, y: knL.y - Math.sin(shinRad) * 0.40, z: knL.z + Math.cos(shinRad) * 0.40 };
+          anR = { x: 0.14, y: knR.y - Math.sin(shinRad) * 0.40, z: knR.z + Math.cos(shinRad) * 0.40 };
+        }
+        angleAnchor = knR;
+      } else if (a === 'leg_press') {
+        drawLine(P({ x: 0, y: 0.32, z: -0.22 }), P({ x: 0, y: 0.72, z: -0.76 }), '#3f3f46', 7);
+        const lift = hasM1 ? prog * 0.12 : 0;
+        hipL = { x: -0.13, y: 0.40 + lift, z: -0.20 }; hipR = { x: 0.13, y: 0.40 + lift, z: -0.20 };
+        shL = { x: -0.2, y: 0.68, z: -0.64 }; shR = { x: 0.2, y: 0.68, z: -0.64 };
+        head = { x: 0, y: 0.78, z: -0.80 };
+        const topK = hasM2 ? 178 : 166;
+        const kDeg = topK - prog * (topK - 82);
+        primaryAngle = kDeg;
+        const d = 0.76 - prog * 0.26;
+        anL = { x: -0.14, y: 0.40 + d * 0.7, z: -0.20 + d * 0.7 };
+        anR = { x: 0.14, y: 0.40 + d * 0.7, z: -0.20 + d * 0.7 };
+        knL = { x: -0.14, y: 0.68 + prog * 0.12, z: 0.08 - prog * 0.16 };
+        knR = { x: 0.14, y: 0.68 + prog * 0.12, z: 0.08 - prog * 0.16 };
+        angleAnchor = knR;
+      } else if (a === 'hip_thrust') {
+        drawLine(P({ x: 0, y: 0.42, z: -0.72 }), P({ x: 0, y: 0.42, z: -0.28 }), '#3f3f46', 7);
+        const topY = hasM2 ? 0.56 : (hasM3 ? 0.34 : 0.46);
+        const hipY = 0.16 + prog * (topY - 0.16);
+        shL = { x: -0.2, y: 0.46, z: -0.34 }; shR = { x: 0.2, y: 0.46, z: -0.34 };
+        head = { x: 0, y: hasM2 ? 0.44 : 0.58, z: -0.54 };
+        hipL = { x: -0.13, y: hipY, z: 0.02 }; hipR = { x: 0.13, y: hipY, z: 0.02 };
+        const footZ = hasM1 ? 0.62 : 0.44;
+        anL = { x: -0.16, y: 0.05, z: footZ }; anR = { x: 0.16, y: 0.05, z: footZ };
+        knL = { x: -0.16, y: 0.45, z: 0.44 }; knR = { x: 0.16, y: 0.45, z: 0.44 };
+        drawLine(P({ x: -0.55, y: hipY + 0.08, z: 0.04 }), P({ x: 0.55, y: hipY + 0.08, z: 0.04 }), '#71717a', 3.5);
+        angleAnchor = hipR;
+      } else if (a === 'tibial_raise') {
+        drawLine(P({ x: 0, y: 0, z: -0.35 }), P({ x: 0, y: 1.65, z: -0.35 }), '#3f3f46', 5);
+        shL.z = -0.30; shR.z = -0.30; head.z = -0.30;
+        hipL.z = -0.26; hipR.z = -0.26;
+        knL.z = hasM1 ? 0.04 : -0.06; knR.z = hasM1 ? 0.04 : -0.06;
+        anL.z = 0.16; anR.z = 0.16;
+        angleAnchor = anR;
+      } else if (a === 'leg_press_calf') {
+        drawLine(P({ x: 0, y: 0.32, z: -0.22 }), P({ x: 0, y: 0.72, z: -0.76 }), '#3f3f46', 7);
+        drawLine(P({ x: 0, y: 0.38, z: -0.10 }), P({ x: 0, y: 1.10, z: 0.62 }), '#27272a', 4);
+        hipL = { x: -0.13, y: 0.40, z: -0.20 }; hipR = { x: 0.13, y: 0.40, z: -0.20 };
+        shL = { x: -0.20, y: 0.68, z: -0.64 }; shR = { x: 0.20, y: 0.68, z: -0.64 };
+        head = { x: 0, y: 0.78, z: -0.80 };
+        elL = { x: -0.24, y: 0.54, z: -0.36 }; elR = { x: 0.24, y: 0.54, z: -0.36 };
+        wrL = { x: -0.22, y: 0.42, z: -0.20 }; wrR = { x: 0.22, y: 0.42, z: -0.20 };
+
+        const romEff = hasM3 ? 0.35 + prog * 0.45 : prog;
+        const kneeBendShift = hasM1 ? Math.sin(prog * Math.PI) * 0.10 : 0.025;
+        knL = { x: -0.14, y: 0.68 + kneeBendShift, z: 0.10 - kneeBendShift * 0.5 };
+        knR = { x: 0.14, y: 0.68 + kneeBendShift, z: 0.10 - kneeBendShift * 0.5 };
+        const sledTravel = romEff * 0.09;
+        anL = { x: -0.14, y: 0.94 + sledTravel * 0.7, z: 0.36 + sledTravel * 0.7 };
+        anR = { x: 0.14, y: 0.94 + sledTravel * 0.7, z: 0.36 + sledTravel * 0.7 };
+
+        const plateBase = { x: 0, y: anR.y + 0.04, z: anR.z + 0.06 };
+        drawLine(P({ x: 0, y: plateBase.y - 0.02, z: plateBase.z }), P({ x: 0, y: plateBase.y + 0.24, z: plateBase.z - 0.14 }), '#71717a', 6);
+        const toeL = { x: -0.14, y: anL.y + 0.14 - romEff * 0.03, z: anL.z + 0.02 + romEff * 0.10 };
+        const toeR = { x: 0.14, y: anR.y + 0.14 - romEff * 0.03, z: anR.z + 0.02 + romEff * 0.10 };
+        drawLine(P(anL), P(toeL), hasM2 || hasM3 ? R : G, 4.5);
+        drawLine(P(anR), P(toeR), hasM2 || hasM3 ? R : G, 4.5);
+        primaryAngle = 80 + romEff * 58;
+        angleAnchor = hasM1 ? knR : anR;
+      } else if (a === 'seated_calf') {
+        drawLine(P({ x: 0, y: 0.46, z: -0.26 }), P({ x: 0, y: 0.46, z: 0.04 }), '#3f3f46', 7);
+        drawLine(P({ x: 0, y: 0.12, z: 0.24 }), P({ x: 0, y: 0.12, z: 0.42 }), '#71717a', 6);
+        const heave = hasM1 ? prog * 0.18 : 0;
+        hipL = { x: -0.13, y: 0.52, z: -0.10 }; hipR = { x: 0.13, y: 0.52, z: -0.10 };
+        shL = { x: -0.20, y: 1.02 - heave * 0.15, z: -0.12 - heave };
+        shR = { x: 0.20, y: 1.02 - heave * 0.15, z: -0.12 - heave };
+        head = { x: 0, y: 1.24 - heave * 0.15, z: -0.12 - heave };
+
+        const romEff = hasM3 ? 0.35 + prog * 0.40 : prog;
+        const heelRise = -0.05 + romEff * 0.16;
+        knL = { x: -0.14, y: 0.52 + heelRise, z: 0.26 };
+        knR = { x: 0.14, y: 0.52 + heelRise, z: 0.26 };
+        drawLine(P({ x: -0.24, y: knL.y + 0.06, z: 0.18 }), P({ x: 0.24, y: knR.y + 0.06, z: 0.18 }), '#71717a', 6);
+        elL = { x: -0.24, y: 0.78, z: 0.04 }; elR = { x: 0.24, y: 0.78, z: 0.04 };
+        wrL = { x: -0.20, y: knL.y + 0.08, z: 0.18 }; wrR = { x: 0.20, y: knR.y + 0.08, z: 0.18 };
+
+        anL = { x: -0.14, y: 0.12 + heelRise, z: 0.26 };
+        anR = { x: 0.14, y: 0.12 + heelRise, z: 0.26 };
+        const toeL = { x: -0.14, y: 0.13, z: 0.38 };
+        const toeR = { x: 0.14, y: 0.13, z: 0.38 };
+        drawLine(P(anL), P(toeL), hasM2 || hasM3 ? R : G, 4.5);
+        drawLine(P(anR), P(toeR), hasM2 || hasM3 ? R : G, 4.5);
+        primaryAngle = 80 + romEff * 52;
+        angleAnchor = hasM1 ? hipR : anR;
+      } else if (a === 'crunches') {
+        hipL = { x: -0.13, y: 0.10, z: -0.05 }; hipR = { x: 0.13, y: 0.10, z: -0.05 };
+        knL = { x: -0.15, y: 0.42, z: 0.24 }; knR = { x: 0.15, y: 0.42, z: 0.24 };
+        anL = { x: -0.15, y: 0.05, z: 0.50 }; anR = { x: 0.15, y: 0.05, z: 0.50 };
+        const liftDeg = prog * (hasM2 ? 62 : 30);
+        primaryAngle = 3 + liftDeg;
+        const curlRad = (liftDeg * Math.PI) / 180;
+        shL = { x: -0.2, y: 0.10 + Math.sin(curlRad) * 0.44, z: -0.05 - Math.cos(curlRad) * 0.44 };
+        shR = { x: 0.2, y: 0.10 + Math.sin(curlRad) * 0.44, z: -0.05 - Math.cos(curlRad) * 0.44 };
+        head = { x: 0, y: shL.y + 0.14, z: shL.z - 0.14 };
+        elL = { x: -0.26, y: shL.y + 0.06, z: shL.z + 0.12 }; elR = { x: 0.26, y: shR.y + 0.06, z: shR.z + 0.12 };
+        wrL = { x: -0.12, y: shL.y + 0.12, z: shL.z + 0.18 }; wrR = { x: 0.12, y: shR.y + 0.12, z: shR.z + 0.18 };
+        angleAnchor = hipR;
+      } else if (a === 'cycle') {
+        const ang = demoElapsed * 6.0;
+        hipL = { x: -0.13, y: 0.88, z: -0.18 }; hipR = { x: 0.13, y: 0.88, z: -0.18 };
+        shL = { x: -0.2, y: 1.32, z: hasM1 ? 0.12 : -0.04 }; shR = { x: 0.2, y: 1.32, z: hasM1 ? 0.12 : -0.04 };
+        head = { x: 0, y: 1.52, z: shL.z + 0.06 };
+        anR = { x: 0.14, y: 0.28 + Math.sin(ang) * 0.16, z: 0.18 + Math.cos(ang) * 0.16 };
+        anL = { x: -0.14, y: 0.28 - Math.sin(ang) * 0.16, z: 0.18 - Math.cos(ang) * 0.16 };
+        knR = { x: 0.14, y: 0.58 + Math.sin(ang) * 0.10, z: 0.20 };
+        knL = { x: -0.14, y: 0.58 - Math.sin(ang) * 0.10, z: 0.20 };
+        elL = { x: -0.24, y: 1.12, z: 0.16 }; elR = { x: 0.24, y: 1.12, z: 0.16 };
+        wrL = { x: -0.22, y: 1.06, z: 0.36 }; wrR = { x: 0.22, y: 1.06, z: 0.36 };
+        angleAnchor = knR;
+      }
+
+      const anyBad = activeDemoMistakes.size > 0;
+      const shC = { x: 0, y: (shL.y + shR.y) / 2, z: (shL.z + shR.z) / 2 };
+      const hipC = { x: 0, y: (hipL.y + hipR.y) / 2, z: (hipL.z + hipR.z) / 2 };
+
+      // Draw Skeleton
+      drawLine(P(hipL), P(hipR), hasM1 ? R : G, 4.5);
+      drawLine(P(hipC), P(shC), hasM1 ? R : G, hasM1 ? 6 : 5);
+      drawLine(P(shC), P(head), hasM1 ? R : G, 4);
+      drawLine(P(shL), P(shR), hasM1 ? R : G, 4.5);
+
+      const armCol = (currentEx.day <= 2 && anyBad) ? R : G;
+      const legCol = (currentEx.day === 3 && anyBad) ? R : G;
+
+      drawLine(P(shL), P(elL), armCol, 4.5); drawLine(P(shR), P(elR), armCol, 4.5);
+      drawLine(P(elL), P(wrL), armCol, 4.5); drawLine(P(elR), P(wrR), armCol, 4.5);
+      drawLine(P(hipL), P(knL), legCol, 4.5); drawLine(P(hipR), P(knR), legCol, 4.5);
+      drawLine(P(knL), P(anL), legCol, 4.5); drawLine(P(knR), P(anR), legCol, 4.5);
+
+      if (anyBad) drawPulseRing(P(angleAnchor), now);
+
+      [head, shC, hipC, elL, elR, wrL, wrR, knL, knR, anL, anR].forEach((pt, idx) => {
+        drawDot(P(pt), anyBad && (idx === 2 || idx === 4 || idx === 8), idx === 0 ? 7 : 5);
+      });
+
+      // BARE NUMERIC ANGLE ONLY
+      drawBareDegree(P(angleAnchor), primaryAngle, anyBad, 14, -8);
+
+      const activeCues = currentEx.mistakes.filter((m) => activeDemoMistakes.has(m.id)).map((m) => m.cue);
+      updateExternalPanels(primaryAngle, phase, activeCues, anyBad, now);
+    }
+
+    // =========================================================================
+    // 7. MEDIAPIPE LIVE & VIDEO ENGINE (LAZY-LOADED, TRUE PIXEL SPACE)
+    // =========================================================================
+    async function ensurePoseLandmarker() {
+      if (poseLandmarker) return true;
+      if (isModelLoading) return false;
+      isModelLoading = true;
+      showExternalStatus('Loading AI Pose Scanner...', true, false);
+
+      try {
+        const mp = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14');
+        const vision = await mp.FilesetResolver.forVisionTasks(
+          'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+        );
+        poseLandmarker = await mp.PoseLandmarker.createFromOptions(vision, {
+          baseOptions: {
+            modelAssetPath:
+              'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
+            delegate: 'GPU'
+          },
+          runningMode: 'VIDEO',
+          numPoses: 1
+        });
+        hideExternalStatus();
+        isModelLoading = false;
+        return true;
+      } catch (err) {
+        console.error('MediaPipe load error:', err);
+        isModelLoading = false;
+        showExternalStatus('AI model failed to load. Check internet connection or use 2D Demo.', false, true);
+        return false;
+      }
+    }
+
+    function innerAngleDeg(A, B, C) {
+      const v1x = A.x - B.x, v1y = A.y - B.y;
+      const v2x = C.x - B.x, v2y = C.y - B.y;
+      const dot = v1x * v2x + v1y * v2y;
+      const m1 = Math.hypot(v1x, v1y), m2 = Math.hypot(v2x, v2y);
+      if (m1 < 1e-4 || m2 < 1e-4) return 180;
+      return (Math.acos(Math.max(-1, Math.min(1, dot / (m1 * m2)))) * 180) / Math.PI;
+    }
+
+    function finalizePendingRep(clockMs) {
+      if (repPhase === 'PEAK' || repPhase === 'RETURN') {
+        const actualSec = repStartClockMs > 0 ? Math.max(0.5, (clockMs - repStartClockMs) / 1000) : getIdealRepSec();
+        recordRep({
+          romPct: 0.85,
+          stabilityOk: repMistakeSet.size === 0,
+          alignmentOk: repMistakeSet.size === 0,
+          actualSec,
+          mistakes: Array.from(repMistakeSet)
+        }, peakVideoTime);
+        repPhase = 'START';
+      }
+    }
+
+    function renderVideoAndPose(now) {
+      const cw = canvas2d.clientWidth, ch = canvas2d.clientHeight;
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, cw, ch);
+
+      if (videoEl.readyState < 2 || videoEl.videoWidth === 0) return;
+
+      const vw = videoEl.videoWidth, vh = videoEl.videoHeight;
+      const vAspect = vw / vh, cAspect = cw / ch;
+      let drawW = cw, drawH = ch, offsetX = 0, offsetY = 0;
+
+      if (cAspect > vAspect) {
+        drawH = ch; drawW = ch * vAspect; offsetX = (cw - drawW) / 2;
+      } else {
+        drawW = cw; drawH = cw / vAspect; offsetY = (ch - drawH) / 2;
+      }
+
+      ctx.drawImage(videoEl, offsetX, offsetY, drawW, drawH);
+
+      if (activeTab === 'video' && videoEl.duration > 0) {
+        videoScrubSlider.value = (videoEl.currentTime / videoEl.duration) * 100;
+        videoTimeCurrent.textContent = formatTime(videoEl.currentTime);
+      }
+
+      if (!poseLandmarker) return;
+      const isLive = activeTab === 'live';
+      if (!isLive && videoEl.currentTime === lastVideoTime) return;
+      lastVideoTime = videoEl.currentTime;
+
+      const ts = Math.max(lastPoseTs + 1, Math.round(now));
+      lastPoseTs = ts;
+
+      let detections = null;
+      try {
+        detections = poseLandmarker.detectForVideo(videoEl, ts);
+      } catch (e) { return; }
+
+      if (!detections || !detections.landmarks || detections.landmarks.length === 0) {
+        if (isLive) liveCamStatusText.textContent = 'Step into frame...';
+        else videoSideStatus.textContent = 'Scanning for lifter...';
+        return;
+      }
+
+      const lm = detections.landmarks[0];
+      const leftVis = (lm[11].visibility + lm[13].visibility + lm[15].visibility + lm[23].visibility + lm[25].visibility + lm[27].visibility) / 6;
+      const rightVis = (lm[12].visibility + lm[14].visibility + lm[16].visibility + lm[24].visibility + lm[26].visibility + lm[28].visibility) / 6;
+      smoothedSideBias = smoothedSideBias * 0.85 + (leftVis - rightVis) * 0.15;
+      const useLeft = smoothedSideBias >= 0;
+
+      const sideTxt = useLeft ? 'Tracking Left Side' : 'Tracking Right Side';
+      if (isLive) liveCamStatusText.textContent = sideTxt;
+      else videoSideStatus.textContent = sideTxt;
+
+      const idx = useLeft
+        ? { sh: 11, elb: 13, wr: 15, hip: 23, kn: 25, an: 27, toe: 31 }
+        : { sh: 12, elb: 14, wr: 16, hip: 24, kn: 26, an: 28, toe: 32 };
+
+      // True Pixel-Space Coordinates (eliminates 9:16 portrait distortion)
+      const toPx = (l) => ({ x: l.x * vw, y: l.y * vh });
+      const shPx = toPx(lm[idx.sh]), elbPx = toPx(lm[idx.elb]), wrPx = toPx(lm[idx.wr]);
+      const hipPx = toPx(lm[idx.hip]), knPx = toPx(lm[idx.kn]), anPx = toPx(lm[idx.an]), toePx = toPx(lm[idx.toe]);
+
+      let rawAngle = 0;
+      let postureBad = false;
+      let activeCue = currentEx.mistakes[0].cue;
+      let primaryLandmark = lm[idx.elb];
+
+      const torsoFromHoriz = (Math.atan2(Math.abs(hipPx.y - shPx.y), Math.max(1, Math.abs(shPx.x - hipPx.x))) * 180) / Math.PI;
+      const torsoFromVert = 90 - torsoFromHoriz;
+
+      if (currentEx.primaryJoint === 'elbow') {
+        rawAngle = innerAngleDeg(shPx, elbPx, wrPx);
+        primaryLandmark = lm[idx.elb];
+        if (currentEx.id === 'incline_db_curl' && rawAngle > 172) { postureBad = true; activeCue = currentEx.mistakes[1].cue; }
+        if (currentEx.id === 'reverse_machine_ohp') {
+          if (rawAngle >= 176) { postureBad = true; activeCue = currentEx.mistakes[2].cue; }
+          else if (torsoFromHoriz < 72) { postureBad = true; activeCue = currentEx.mistakes[0].cue; }
+        }
+        if (currentEx.arch === 'standing_curl' && torsoFromVert > 10) { postureBad = true; activeCue = currentEx.mistakes[0].cue; }
+        if (currentEx.id === 'lat_pulldown' && torsoFromVert >= 25) { postureBad = true; activeCue = currentEx.mistakes[0].cue; }
+      } else if (currentEx.primaryJoint === 'shoulder_abd' || currentEx.primaryJoint === 'shoulder_add') {
+        rawAngle = innerAngleDeg(hipPx, shPx, elbPx);
+        primaryLandmark = lm[idx.sh];
+        const elbAng = innerAngleDeg(shPx, elbPx, wrPx);
+        if (currentEx.id === 'lateral_raise' && elbAng < 145) { postureBad = true; activeCue = currentEx.mistakes[1].cue; }
+        if (currentEx.id === 'pec_deck' && elbAng < 140) { postureBad = true; activeCue = currentEx.mistakes[1].cue; }
+      } else if (currentEx.primaryJoint === 'knee') {
+        rawAngle = innerAngleDeg(hipPx, knPx, anPx);
+        primaryLandmark = lm[idx.kn];
+        if (currentEx.id === 'tempo_leg_press' && rawAngle >= 175) { postureBad = true; activeCue = currentEx.mistakes[1].cue; }
+      } else if (currentEx.primaryJoint === 'hip') {
+        rawAngle = innerAngleDeg(shPx, hipPx, knPx);
+        primaryLandmark = lm[idx.hip];
+      } else if (currentEx.primaryJoint === 'trunk') {
+        rawAngle = torsoFromHoriz;
+        primaryLandmark = lm[idx.hip];
+        if (rawAngle > 50) { postureBad = true; activeCue = currentEx.mistakes[1].cue; }
+      } else if (currentEx.primaryJoint === 'ankle') {
+        rawAngle = innerAngleDeg(knPx, anPx, toePx);
+        primaryLandmark = lm[idx.an];
+        const kneeAng = innerAngleDeg(hipPx, knPx, anPx);
+        if (currentEx.id === 'leg_press_calf_raise' && (kneeAng < 163 || kneeAng >= 179)) { postureBad = true; activeCue = currentEx.mistakes[0].cue; }
+        if (currentEx.id === 'seated_calf_raise' && (kneeAng < 80 || kneeAng > 102 || torsoFromVert > 14)) { postureBad = true; activeCue = currentEx.mistakes[0].cue; }
+        if (currentEx.id === 'tibial_raise' && kneeAng < 170) { postureBad = true; activeCue = currentEx.mistakes[0].cue; }
+      }
+
+      // 4-frame EMA smoothing
+      emaAngle = emaAngle === null ? rawAngle : emaAngle * 0.6 + rawAngle * 0.4;
+      const curAngle = emaAngle;
+
+      // 250ms debounce for live posture alert
+      let liveBad = false;
+      if (postureBad) {
+        if (debounceStartMs === null) debounceStartMs = now;
+        if (now - debounceStartMs >= 250) liveBad = true;
+      } else {
+        debounceStartMs = null;
+      }
+
+      // Adaptive Rep State Machine with Elapsed Time Measurement
+      const isSens = sensitivity === 'sensitive';
+      const dir = currentEx.repDir === 'increase' ? 1 : -1;
+      const span = Math.max(18, Math.abs(currentEx.romPeak - currentEx.romStart));
+      const startDelta = span * (isSens ? 0.14 : 0.20);
+      const peakDelta = span * (isSens ? 0.35 : 0.45);
+      const dropDelta = span * (isSens ? 0.12 : 0.16);
+      const clockMs = activeTab === 'video' ? videoEl.currentTime * 1000 : now;
+
+      if (repPhase === 'START') {
+        if (dir * (curAngle - valleyVal) < 0) valleyVal = curAngle;
+        if (dir * (curAngle - valleyVal) > startDelta) {
+          repPhase = 'ACTIVE';
+          repStartClockMs = clockMs;
+          peakVal = curAngle;
+          peakHoldSec = 0;
+          repMistakeSet.clear();
+        }
+      } else if (repPhase === 'ACTIVE') {
+        if (dir * (curAngle - peakVal) > 0) peakVal = curAngle;
+        if (liveBad) repMistakeSet.add(activeCue);
+        if (dir * (curAngle - valleyVal) >= peakDelta) {
+          repPhase = 'PEAK';
+          peakEnterMs = clockMs;
+          peakVideoTime = activeTab === 'video' ? videoEl.currentTime : 0;
+        } else if (dir * (curAngle - valleyVal) < 0) {
+          valleyVal = curAngle;
+          repPhase = 'START';
+        }
+      } else if (repPhase === 'PEAK') {
+        if (dir * (curAngle - peakVal) > 0) {
+          peakVal = curAngle;
+          peakVideoTime = activeTab === 'video' ? videoEl.currentTime : 0;
+        }
+        if (liveBad) repMistakeSet.add(activeCue);
+        peakHoldSec = Math.max(peakHoldSec, (clockMs - peakEnterMs) / 1000);
+        if (dir * (peakVal - curAngle) > dropDelta) {
+          repPhase = 'RETURN';
+        }
+      } else if (repPhase === 'RETURN') {
+        if (liveBad) repMistakeSet.add(activeCue);
+        if (dir * (peakVal - curAngle) >= peakDelta * 0.8 && Math.abs(clockMs - lastRepDoneMs) >= 650) {
+          const actualSec = Math.max(0.5, (clockMs - repStartClockMs) / 1000);
+          lastRepDoneMs = clockMs;
+          const achievedRom = Math.min(1.0, Math.abs(peakVal - valleyVal) / span);
+          recordRep({
+            romPct: achievedRom,
+            stabilityOk: repMistakeSet.size === 0,
+            alignmentOk: repMistakeSet.size === 0,
+            actualSec,
+            mistakes: Array.from(repMistakeSet)
+          }, peakVideoTime);
+          repPhase = 'START';
+          valleyVal = curAngle;
+        }
+      }
+
+      if (repHistory.length === 0) {
+        continuousScores.push(liveBad ? 6.5 : 8.8);
+        if (continuousScores.length > 60) continuousScores.shift();
+        updateScoreAndRepsUI();
+      }
+
+      // STRICT CLEAN OVERLAY: LINES, DOTS, RINGS & BARE ° ONLY
+      const toC = (l) => ({ x: offsetX + l.x * drawW, y: offsetY + l.y * drawH });
+      const shC = toC(lm[idx.sh]), elbC = toC(lm[idx.elb]), wrC = toC(lm[idx.wr]);
+      const hipC = toC(lm[idx.hip]), knC = toC(lm[idx.kn]), anC = toC(lm[idx.an]);
+
+      const G = '#22c55e', R = '#ef4444';
+      drawLine(hipC, shC, liveBad ? R : G, 5);
+      drawLine(shC, elbC, liveBad ? R : G, 5);
+      drawLine(elbC, wrC, G, 5);
+      drawLine(hipC, knC, G, 5);
+      drawLine(knC, anC, G, 5);
+
+      if (liveBad) drawPulseRing(toC(primaryLandmark), now);
+
+      [shC, elbC, wrC, hipC, knC, anC].forEach((pt, i) => drawDot(pt, liveBad && i <= 3, 5.5));
+      drawBareDegree(toC(primaryLandmark), curAngle, liveBad, 14, -8);
+
+      const phaseMap = {
+        START: 'START',
+        ACTIVE: currentEx.phaseLabels[0].toUpperCase(),
+        PEAK: (currentEx.phaseLabels[1] || 'HOLD').toUpperCase(),
+        RETURN: (currentEx.phaseLabels[currentEx.phaseLabels.length - 1] || 'LOWER').toUpperCase()
+      };
+      const cues = liveBad ? [activeCue] : [];
+      updateExternalPanels(curAngle, phaseMap[repPhase], cues, liveBad, now);
+    }
+
+    function updateExternalPanels(angle, phase, cues, isBad, now) {
+      metricPrimaryAngle.textContent = `${Math.round(angle)}°`;
+      metricPrimaryAngle.className = `text-sm sm:text-base font-extrabold font-mono tabular-nums mt-0.5 ${isBad ? 'text-red-400' : 'text-white'}`;
+      metricPhase.textContent = phase;
+
+      if (voiceEnabled && cues.length > 0 && now - lastSpokenMs > 3800) {
+        speakCue(cues[0]);
+        lastSpokenMs = now;
+      }
+
+      if (cues.length === 0) {
+        remarksBox.innerHTML = `
+          <div class="w-full px-3.5 py-2.5 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+            <span class="text-xs font-bold text-emerald-300">Clean Form — Smooth control and full range of motion.</span>
+          </div>`;
+      } else {
+        remarksBox.innerHTML = cues
+          .map(
+            (c) => `
+          <div class="w-full px-3.5 py-2.5 rounded-2xl bg-red-500/15 border border-red-500/50 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-red-500 animate-ping shrink-0"></span>
+            <span class="text-xs font-bold text-red-200">${c}</span>
+          </div>`
+          )
+          .join('');
+      }
+    }
+
+    // =========================================================================
+    // 8. UTILITIES, CAMERA, WAKE LOCK & NAVIGATION
+    // =========================================================================
+    function showExternalStatus(text, spinner, action) {
+      externalStatusText.textContent = text;
+      externalSpinner.classList.toggle('hidden', !spinner);
+      externalStatusBtn.classList.toggle('hidden', !action);
+      externalStatusBar.classList.remove('hidden');
+    }
+    function hideExternalStatus() { externalStatusBar.classList.add('hidden'); }
+
+    function speakCue(text) {
+      if (!('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.rate = 1.06;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    function formatTime(sec) {
+      if (!isFinite(sec)) return '0:00';
+      const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+      return `${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+
+    async function requestWakeLock() {
+      if (!wakeLockEnabled) return;
+      try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+    }
+    function releaseWakeLock() {
+      try { if (wakeLock) { wakeLock.release(); wakeLock = null; } } catch (e) {}
+    }
+
+    function stopCamera() {
+      if (cameraStream) { cameraStream.getTracks().forEach((t) => t.stop()); cameraStream = null; }
+      videoEl.srcObject = null;
+      videoEl.pause();
+      releaseWakeLock();
+      startStopCamBtn.textContent = 'Start';
+    }
+
+    async function startCamera() {
+      stopCamera();
+      const ready = await ensurePoseLandmarker();
+      if (!ready) return;
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode, width: { ideal: 960 }, height: { ideal: 720 } },
+          audio: false
+        });
+        videoEl.srcObject = cameraStream;
+        videoEl.loop = false;
+        await videoEl.play();
+        await requestWakeLock();
+        startStopCamBtn.textContent = 'Stop';
+        hideExternalStatus();
+      } catch (err) {
+        showExternalStatus('Camera access denied. Allow permission or use 2D Demo / Video.', false, true);
+      }
+    }
+
+    async function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        const isA = btn.dataset.tab === tab;
+        btn.classList.toggle('text-emerald-400', isA);
+        btn.classList.toggle('text-zinc-400', !isA);
+      });
+
+      viewProgram.classList.toggle('hidden', tab !== 'program');
+      viewGuide.classList.toggle('hidden', tab !== 'guide');
+      const isScanner = tab === 'demo' || tab === 'live' || tab === 'video';
+      viewScanner.classList.toggle('hidden', !isScanner);
+
+      if (!isScanner) { stopCamera(); return; }
+
+      resetSetState();
+      hideExternalStatus();
+      lastVideoTime = -1;
+      handleResize();
+
+      demoTempoStrip.classList.toggle('hidden', tab !== 'demo');
+      lastRepTimingBar.classList.toggle('hidden', tab === 'demo');
+      demoControlsPanel.classList.toggle('hidden', tab !== 'demo');
+      liveControlsPanel.classList.toggle('hidden', tab !== 'live');
+      videoControlsPanel.classList.toggle('hidden', tab !== 'video');
+      openScoreReportBtn.textContent = tab === 'video' ? 'View Score Report' : 'Finish & Rate Set';
+
+      if (tab === 'demo') {
+        stopCamera();
+        canvas2d.style.pointerEvents = 'auto';
+      } else if (tab === 'live') {
+        canvas2d.style.pointerEvents = 'none';
+        await startCamera();
+      } else if (tab === 'video') {
+        stopCamera();
+        canvas2d.style.pointerEvents = 'none';
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, canvas2d.clientWidth, canvas2d.clientHeight);
+        await ensurePoseLandmarker();
+      }
+    }
+
+    function handleResize() {
+      const rect = document.getElementById('viewportContainer').getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas2d.width = Math.round(rect.width * dpr);
+      canvas2d.height = Math.round(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    new ResizeObserver(handleResize).observe(document.getElementById('viewportContainer'));
+    window.addEventListener('resize', handleResize);
+
+    function mainLoop(now) {
+      const dtSec = Math.min(0.1, (now - lastFrameMs) / 1000);
+      lastFrameMs = now;
+      if (activeTab === 'demo') update2DDemo(now, dtSec);
+      else if (activeTab === 'live' || activeTab === 'video') renderVideoAndPose(now);
+      requestAnimationFrame(mainLoop);
+    }
+
+    // =========================================================================
+    // 9. EVENT LISTENERS
+    // =========================================================================
+    document.querySelectorAll('.nav-tab').forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+    document.getElementById('topExPickerBtn').addEventListener('click', () => pickerModal.classList.remove('hidden'));
+    document.getElementById('closePickerBtn').addEventListener('click', () => pickerModal.classList.add('hidden'));
+    pickerModal.addEventListener('click', (e) => { if (e.target === pickerModal) pickerModal.classList.add('hidden'); });
+    externalStatusBtn.addEventListener('click', () => switchTab('demo'));
+
+    targetRepsSelect.addEventListener('change', (e) => { targetReps = parseInt(e.target.value, 10); resetSetState(); });
+    variantOptABtn.addEventListener('click', () => { variantMode = 'A'; updateVariantButtonsUI(); resetSetState(); });
+    variantOptBBtn.addEventListener('click', () => { variantMode = 'B'; updateVariantButtonsUI(); resetSetState(); });
+
+    // Live Panel Toggles (Wake Lock, Voice, Haptics)
+    wakeLockToggleBtn.addEventListener('click', () => {
+      wakeLockEnabled = !wakeLockEnabled;
+      if (wakeLockEnabled && cameraStream) requestWakeLock();
+      else releaseWakeLock();
+      wakeLockToggleBtn.textContent = wakeLockEnabled ? 'Wake Lock: On' : 'Wake Lock: Off';
+      wakeLockToggleBtn.className = wakeLockEnabled
+        ? 'px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold transition'
+        : 'px-2.5 py-1.5 rounded-xl bg-[#09090b] border border-zinc-700 text-zinc-400 text-[11px] font-bold transition';
+    });
+
+    voiceToggleBtn.addEventListener('click', () => {
+      voiceEnabled = !voiceEnabled;
+      voiceToggleBtn.textContent = voiceEnabled ? 'Voice: On' : 'Voice: Off';
+      voiceToggleBtn.className = voiceEnabled
+        ? 'px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold transition'
+        : 'px-2.5 py-1.5 rounded-xl bg-[#09090b] border border-zinc-700 text-zinc-400 text-[11px] font-bold transition';
+      if (voiceEnabled) speakCue('Voice coach active');
+    });
+
+    hapticsToggleBtn.addEventListener('click', () => {
+      hapticsEnabled = !hapticsEnabled;
+      hapticsToggleBtn.textContent = hapticsEnabled ? 'Haptics: On' : 'Haptics: Off';
+      hapticsToggleBtn.className = hapticsEnabled
+        ? 'px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold transition'
+        : 'px-2.5 py-1.5 rounded-xl bg-[#09090b] border border-zinc-700 text-zinc-400 text-[11px] font-bold transition';
+    });
+
+    // 2D Drag-to-Rotate & Presets
+    function startDrag(x) { if (activeTab === 'demo') { isDragging2D = true; dragStartX = x; } }
+    function moveDrag(x) {
+      if (!isDragging2D || activeTab !== 'demo') return;
+      yaw2D = (yaw2D + (x - dragStartX) * 0.75 + 360) % 360;
+      dragStartX = x;
+      yawSlider2D.value = Math.round(yaw2D);
+      yawReadout2D.textContent = `${Math.round(yaw2D)}°`;
+    }
+    canvas2d.addEventListener('mousedown', (e) => startDrag(e.clientX));
+    window.addEventListener('mousemove', (e) => moveDrag(e.clientX));
+    window.addEventListener('mouseup', () => (isDragging2D = false));
+    canvas2d.addEventListener('touchstart', (e) => { if (e.touches.length === 1) startDrag(e.touches[0].clientX); }, { passive: true });
+    window.addEventListener('touchmove', (e) => { if (isDragging2D && e.touches.length === 1) moveDrag(e.touches[0].clientX); }, { passive: true });
+    window.addEventListener('touchend', () => (isDragging2D = false));
+
+    yawSlider2D.addEventListener('input', (e) => { yaw2D = parseFloat(e.target.value); yawReadout2D.textContent = `${Math.round(yaw2D)}°`; });
+
+    document.querySelectorAll('.view-preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        yaw2D = parseFloat(btn.dataset.yaw);
+        yawSlider2D.value = yaw2D;
+        yawReadout2D.textContent = `${yaw2D}°`;
+        document.querySelectorAll('.view-preset-btn').forEach((b) => { b.className = 'view-preset-btn px-2 py-1 rounded-lg text-[11px] font-bold text-zinc-400 hover:text-white'; });
+        btn.className = 'view-preset-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-emerald-500 text-zinc-950';
+      });
+    });
+
+    document.getElementById('demoPlayPauseBtn').addEventListener('click', (e) => { demoPaused = !demoPaused; e.target.textContent = demoPaused ? 'Play' : 'Pause'; });
+    document.getElementById('demoSpeedBtn').addEventListener('click', (e) => { demoSpeedIdx = (demoSpeedIdx + 1) % speedOpts.length; e.target.textContent = `${speedOpts[demoSpeedIdx].toFixed(1)}x`; });
+    document.getElementById('demoClearMistakesBtn').addEventListener('click', () => { activeDemoMistakes.clear(); renderDemoMistakeButtons(); });
+
+    // Live Cam Controls
+    startStopCamBtn.addEventListener('click', async () => { if (cameraStream) stopCamera(); else await startCamera(); });
+    document.getElementById('flipCamBtn').addEventListener('click', async () => { facingMode = facingMode === 'environment' ? 'user' : 'environment'; if (activeTab === 'live' && cameraStream) await startCamera(); });
+
+    // Sensitivity Toggles
+    document.querySelectorAll('.sens-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        sensitivity = btn.dataset.sens;
+        document.querySelectorAll('.sens-btn').forEach((b) => {
+          b.className = b.dataset.sens === sensitivity
+            ? 'sens-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-emerald-500 text-zinc-950'
+            : 'sens-btn px-2 py-1 rounded-lg text-[10px] font-semibold text-zinc-400';
+        });
+      });
+    });
+
+    // Video Upload Controls
+    document.getElementById('videoFileInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const ready = await ensurePoseLandmarker();
+      if (!ready) return;
+      resetSetState();
+      videoEl.src = URL.createObjectURL(file);
+      videoEl.loop = false;
+      videoEl.playbackRate = 1.0;
+      document.getElementById('videoSpeedBtn').textContent = '1.0x';
+      document.getElementById('uploadedFileName').textContent = file.name;
+      videoPlaybackControls.classList.remove('hidden');
+      document.getElementById('videoPlayPauseBtn').textContent = 'Pause';
+      lastVideoTime = -1;
+      videoEl.onloadedmetadata = () => { videoTimeTotal.textContent = formatTime(videoEl.duration); };
+      await videoEl.play();
+    });
+
+    videoEl.addEventListener('ended', () => {
+      if (activeTab !== 'video') return;
+      finalizePendingRep(videoEl.currentTime * 1000);
+      document.getElementById('videoPlayPauseBtn').textContent = 'Play';
+      openRatingModal();
+    });
+
+    document.getElementById('videoPlayPauseBtn').addEventListener('click', (e) => {
+      if (videoEl.paused) { if (videoEl.ended) { videoEl.currentTime = 0; resetSetState(); } videoEl.play(); e.target.textContent = 'Pause'; }
+      else { videoEl.pause(); e.target.textContent = 'Play'; }
+    });
+    document.getElementById('videoReanalyzeBtn').addEventListener('click', () => {
+      if (!videoEl.src) return;
+      videoEl.currentTime = 0; lastVideoTime = -1; resetSetState(); videoEl.play();
+      document.getElementById('videoPlayPauseBtn').textContent = 'Pause';
+    });
+    document.getElementById('videoSpeedBtn').addEventListener('click', (e) => {
+      videoEl.playbackRate = videoEl.playbackRate === 1.0 ? 0.5 : 1.0;
+      e.target.textContent = `${videoEl.playbackRate.toFixed(1)}x`;
+    });
+    videoScrubSlider.addEventListener('input', (e) => {
+      if (videoEl.duration) { videoEl.currentTime = (parseFloat(e.target.value) / 100) * videoEl.duration; lastVideoTime = -1; }
+    });
+
+    // Reset & Score Modal
+    document.getElementById('resetSetBtn').addEventListener('click', resetSetState);
+    openScoreReportBtn.addEventListener('click', openRatingModal);
+    document.getElementById('closeRatingXBtn').addEventListener('click', () => ratingModal.classList.add('hidden'));
+    document.getElementById('modalCloseBtn').addEventListener('click', () => ratingModal.classList.add('hidden'));
+    document.getElementById('modalResetSetBtn').addEventListener('click', () => {
+      ratingModal.classList.add('hidden');
+      resetSetState();
+      if (activeTab === 'video' && videoEl.src) { videoEl.currentTime = 0; lastVideoTime = -1; videoEl.play(); document.getElementById('videoPlayPauseBtn').textContent = 'Pause'; }
+      else if (activeTab === 'demo') { demoPaused = false; document.getElementById('demoPlayPauseBtn').textContent = 'Pause'; }
+    });
+
+    // 1-Tap Download index.html
+    document.getElementById('downloadHtmlBtn').addEventListener('click', () => {
+      const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'index.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    // =========================================================================
+    // 10. INITIALIZE APP ON PROGRAM TAB
+    // =========================================================================
+    selectExercise('incline_db_curl');
+    switchTab('program');
+    requestAnimationFrame(mainLoop);
+  </script>
+</body>
+</html>
